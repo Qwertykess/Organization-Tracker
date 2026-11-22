@@ -1,7 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using Organization_Tracker_System.Models;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+builder.Services.AddDbContext<SystemDbContext>(options =>
+    options.UseSqlServer("Server=localhost;Database=mvc_test;User Id=SA;Password=P@ssw0rd;Encrypt=True;TrustServerCertificate=True;"));
+
 
 var app = builder.Build();
 
