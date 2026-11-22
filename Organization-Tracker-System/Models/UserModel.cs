@@ -3,6 +3,8 @@ using Organization_Tracker_System.Models.Enums;
 
 namespace Organization_Tracker_System.Models;
 
+// PK: UserID
+// FK:  acceptedBy to userID,
 public class UserModel
 {
     // acceptedBy, dateVerified, and dateAccepted are nullable for guests
@@ -27,4 +29,7 @@ public class UserModel
     public string? acceptedBy { get; set; }
 
     public DateOnly? dateAccepted { get; set; }
+    
+    // Declaration of Foreign Keys
+    public UserModel? officer { get; set; }
 }

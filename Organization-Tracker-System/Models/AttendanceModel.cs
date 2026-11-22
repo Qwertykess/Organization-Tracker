@@ -3,6 +3,11 @@ using Organization_Tracker_System.Models.Enums;
 
 namespace Organization_Tracker_System.Models;
 
+// PK: userID, eventID, contribution
+// FK:  recordedBy to userID, 
+//      userID to userID, 
+//      eventID to eventID
+
 public class AttendanceModel
 {
     // Attendance
@@ -19,4 +24,9 @@ public class AttendanceModel
     // Contribution Part
     public string contribution { get; set; } = "None";
     public string? officerNotes { get; set; }
+
+    // Declaration of Foreign Keys
+    public UserModel? user { get; set; }
+    public EventsModel? events { get; set; }
+    public UserModel? officer { get; set; }
 }
