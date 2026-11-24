@@ -5,7 +5,7 @@ namespace Organization_Tracker_System.Models;
 
 // PK: eventID
 // FK:  createdBy to userID,
-public class EventsModel
+public class EventModel
 {
     // Event Details
     public string eventID { get; set; } = string.Empty;

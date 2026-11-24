@@ -16,5 +16,5 @@ public class RegistrationModel
     
     // Declaration of Foreign Keys
     public UserModel? user { get; set; }
-    public EventsModel? events { get; set; }
+    public EventModel? events { get; set; }
 }
