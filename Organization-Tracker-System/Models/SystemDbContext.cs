@@ -142,7 +142,7 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => new { e.userID, e.eventID, e.contribution});
 
-            entity.ToTable("Attendance_Table");
+            entity.ToTable("Contribution_Table");
             entity.Property(e => e.eventID).HasColumnName("Event_ID");
             entity.Property(e => e.userID).HasColumnName("User_ID");
             entity.Property(e => e.contribution).HasColumnName("Contribution");
