@@ -1,0 +1,35 @@
+@model Dictionary<string, List<SchemaColumn>>
+@{
+    ViewData["Title"] = "Database";
+    string current = ViewBag.Table;
+}
+<h2 class="mb-3">Database Management</h2>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="list-group shadow-sm">
+            <div class="list-group-item active">Tables</div>
+            @foreach (var t in Model.Keys)
+            {
+                <a asp-action="Database" asp-route-table="@t" class="list-group-item list-group-item-action @(t == current ? "fw-bold" : "")">@t</a>
+            }
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5>Schema: @current</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Column</th><th>Type</th><th>Key</th></tr></thead>
+                    <tbody>
+                        @foreach (var c in Model[current])
+                        {
+                            <tr><td>@c.Column</td><td>@c.Type</td><td>@c.Key</td></tr>
+                        }
+                    </tbody>
+                </table>
+                <button class="btn btn-sm btn-outline-primary">Edit rows</button>
+                <button class="btn btn-sm btn-outline-secondary">Edit schema</button>
+            </div>
+        </div>
+    </div>
+</div>

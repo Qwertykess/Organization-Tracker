@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Register";
+}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="mb-3">Create a member account</h3>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                <form asp-action="Register" method="post">
+                    <div class="mb-3"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" minlength="8" required /></div>
+                    <div class="mb-3"><label class="form-label">Confirm password</label><input name="confirmPassword" type="password" class="form-control" minlength="8" required /></div>
+                    <p class="small text-muted">We'll email you a one-time password (OTP) to verify your email.</p>
+                    <button class="btn btn-brand w-100">Send OTP</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,70 @@
+﻿:root {
+    --deep: #1e1b4b;
+    --mid: #312e81;
+    --violet: #5b21b6;
+    --soft: #c7d2fe;
+    --white: #ffffff;
+}
+
+.home-page {
+    color: var(--white);
+    background: radial-gradient(circle at 50% 36%, rgba(129,140,248,.5), transparent 48%), linear-gradient(160deg, var(--deep) 0%, var(--mid) 48%, var(--violet) 100%);
+    background-attachment: fixed;
+}
+
+    .home-page .navbar.bg-brand {
+        background: transparent;
+    }
+
+    .home-page footer {
+        color: var(--soft) !important;
+    }
+
+.HomePage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 60px 20px;
+}
+
+    .HomePage h1 {
+        margin: 0;
+        font-size: 64px;
+        font-weight: 800;
+        background: linear-gradient(90deg, #ffffff, var(--soft) 60%, #e9d5ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+
+.tagline {
+    margin: 8px 0 24px;
+    font-size: 21px;
+    color: #e0e7ff;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.home-btn {
+    display: inline-block;
+    padding: 13px 22px;
+    border: 1px solid var(--soft);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 18px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.home-btn-main {
+    border: 0;
+    background: linear-gradient(90deg, #4f46e5, #7c3aed, #a21caf);
+}

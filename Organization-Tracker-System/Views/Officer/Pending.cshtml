@@ -1,0 +1,23 @@
+@model List<AccountRow>
+@{
+    ViewData["Title"] = "Pending Accounts";
+}
+<h2 class="mb-1">Pending Accounts</h2>
+<p class="text-muted">Email-verified accounts waiting to be accepted as members.</p>
+<table class="table bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Name</th><th>Email</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.fullName</td>
+                <td>@a.emailAddress</td>
+                <td class="text-end"><form asp-controller="Officer" asp-action="Accept" method="post"><input type="hidden" name="id" value="@a.userID" /><button class="btn btn-sm btn-success">Accept as Member</button></form></td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="3" class="text-muted">No pending accounts.</td></tr>
+        }
+    </tbody>
+</table>

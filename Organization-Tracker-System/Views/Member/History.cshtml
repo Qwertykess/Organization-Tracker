@@ -1,0 +1,36 @@
+@model List<HistoryRow>
+@{
+    ViewData["Title"] = "My History";
+}
+<h2 class="mb-3">Participation History</h2>
+<table class="table table-hover bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Event</th><th>Date</th><th>Joined as</th><th>Attendance</th></tr></thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td>@h.eventName</td>
+                <td>@h.eventDate.ToString("MMM dd, yyyy")</td>
+                <td>@h.joinType</td>
+                <td>
+                    @if (h.attendanceStatus == AttendanceStatus.Present)
+                    {
+                        <span class="badge bg-success">Attended</span>
+                    }
+                    else if (h.attendanceStatus == AttendanceStatus.Absent)
+                    {
+                        <span class="badge bg-secondary">Absent</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-dark border">Not yet recorded</span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="4" class="text-muted">No history yet.</td></tr>
+        }
+    </tbody>
+</table>
