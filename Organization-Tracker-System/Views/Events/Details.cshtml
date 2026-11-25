@@ -1,0 +1,18 @@
+@model EventItem
+@{
+    ViewData["Title"] = Model.eventName;
+}
+<a asp-action="Index" class="small">&larr; Back to events</a>
+<div class="card shadow-sm mt-2">
+    <div class="card-body">
+        <h2>@Model.eventName</h2>
+        <p class="text-muted">
+            <i class="bi bi-calendar3"></i> @Model.eventDate.ToString("dddd, MMM dd yyyy") &nbsp;
+            <i class="bi bi-clock"></i> @Model.startTime.ToString("h:mm tt") - @Model.endTime.ToString("h:mm tt")
+        </p>
+        <p class="text-muted small">Hosted by @string.Join(", ", Model.hosts)</p>
+        <p>@Model.eventDescription</p>
+        <span class="badge bg-primary">@Model.Participants participants</span>
+        <span class="badge bg-success">@Model.Volunteers volunteers</span>
+    </div>
+</div>

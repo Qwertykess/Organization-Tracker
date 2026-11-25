@@ -1,0 +1,29 @@
+@model List<EventItem>
+@{
+    ViewData["Title"] = "Manage Events";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Manage Events</h2>
+    <a class="btn btn-brand" asp-action="EventForm"><i class="bi bi-plus-lg"></i> Add Event</a>
+</div>
+<table class="table table-hover bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Event</th><th>Date</th><th>Status</th><th>Participants</th><th>Volunteers</th><th></th></tr></thead>
+    <tbody>
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td>@e.eventName</td>
+                <td>@e.eventDate.ToString("MMM dd, yyyy")</td>
+                <td>@e.eventStatus</td>
+                <td>@e.Participants / @e.participantSlots</td>
+                <td>@e.Volunteers / @e.volunteerSlots</td>
+                <td class="text-end">
+                    <a class="btn btn-sm btn-outline-primary" asp-action="EventForm" asp-route-id="@e.eventID">Edit</a>
+                    <form asp-action="DeleteEvent" method="post" class="d-inline" onsubmit="return confirm('Delete this event?')">
+                        <input type="hidden" name="id" value="@e.eventID" /><button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
