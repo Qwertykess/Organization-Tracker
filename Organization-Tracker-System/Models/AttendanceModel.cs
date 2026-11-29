@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using Organization_Tracker_System.Models.Enums;
 
 namespace Organization_Tracker_System.Models;
@@ -11,14 +12,17 @@ namespace Organization_Tracker_System.Models;
 public class AttendanceModel
 {
     // Attendance
+    [Required, StringLength(10)]
     public string userID { get; set; } = string.Empty;
+    [Required, StringLength(10)]
     public string eventID { get; set; } = string.Empty;
     public AttendanceStatus attendanceStatus { get; set; } = AttendanceStatus.Not_Yet_Recorded;
     public string? officerNotes { get; set; }
 
     // OCR Detection
+    [StringLength(255)]
     public string? imageFileID { get; set; }
-    public string? detectedNameByOCR { get; set; }
+    [Required, StringLength(10)]
     public string recordedBy { get; set; } = string.Empty;
     public DateOnly dateRecorded { get; set; }
 

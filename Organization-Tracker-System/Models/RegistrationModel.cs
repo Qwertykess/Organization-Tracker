@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using Organization_Tracker_System.Models.Enums;
 
 namespace Organization_Tracker_System.Models;
@@ -9,7 +10,9 @@ namespace Organization_Tracker_System.Models;
 // 
 public class RegistrationModel
 {
+    [Required, StringLength(10)]
     public string userID { get; set; } = string.Empty;
+    [Required, StringLength(10)]
     public string eventID { get; set; } = string.Empty;
     public JoinType joinType { get; set; }
     public DateOnly eventRegistrationDate { get; set; } = DateOnly.FromDateTime(DateTime.Now);

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 
 namespace Organization_Tracker_System.Models;
 
@@ -7,7 +8,9 @@ namespace Organization_Tracker_System.Models;
 // FK: eventID to eventID
 public class EventHostModel
 {
+    [Required, StringLength(10)]
     public string eventID { get; set; } = string.Empty;
+    [Required, StringLength(100)]
     public string hostName { get; set; } = string.Empty;
     
     // Declaration of Foreign Keys
