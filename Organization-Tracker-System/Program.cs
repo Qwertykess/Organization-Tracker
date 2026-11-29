@@ -6,8 +6,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
 builder.Services.AddDbContext<SystemDbContext>(options =>
-    options.UseSqlServer("Server=localhost;Database=mvc_test;User Id=SA;Password=P@ssw0rd;Encrypt=True;TrustServerCertificate=True;"));
+    options.UseSqlServer(connectionString));
 
 
 var app = builder.Build();
