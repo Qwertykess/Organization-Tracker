@@ -1,0 +1,26 @@
+@model MemberRow
+@{
+    ViewData["Title"] = Model.fullName;
+}
+<a asp-action="Members" class="small">&larr; Back to members</a>
+<h2 class="mt-2">@Model.fullName</h2>
+<p class="text-muted">@Model.emailAddress &middot; @Model.Attended of @Model.Joined events attended (@Model.Rate%)</p>
+<table class="table bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Event</th><th>Date</th><th>Role</th><th>Contribution</th><th>Attendance</th></tr></thead>
+    <tbody>
+        @foreach (var h in Model.History)
+        {
+            <tr>
+                <td>@h.eventName</td>
+                <td>@h.eventDate.ToString("MMM dd, yyyy")</td>
+                <td>@h.joinType</td>
+                <td>@(h.joinType == JoinType.Volunteer && h.contributions.Any() ? string.Join(", ", h.contributions) : "-")</td>
+                <td>@h.attendanceStatus.ToString().Replace("_", " ")</td>
+            </tr>
+        }
+        @if (!Model.History.Any())
+        {
+            <tr><td colspan="5" class="text-muted">No history yet.</td></tr>
+        }
+    </tbody>
+</table>

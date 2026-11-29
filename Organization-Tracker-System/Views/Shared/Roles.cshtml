@@ -1,0 +1,47 @@
+@model List<AccountRow>
+@{
+    ViewData["Title"] = "Role Management";
+    bool isDev = ViewBag.IsDev == true;
+    var ctrl = isDev ? "Developer" : "Officer";
+}
+<h2 class="mb-3">Role Management</h2>
+<p class="text-muted">@(isDev ? "Promote or demote verified accounts as Member, Officer, or Developer (not yourself)." : "Promote or demote verified accounts as Member.")</p>
+<table class="table table-hover align-middle bg-white shadow-sm">
+    <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Current role</th><th style="width:260px">Change role</th></tr></thead>
+    <tbody>
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td>@a.fullName</td>
+                <td>@a.emailAddress</td>
+                <td><span class="badge bg-secondary">@a.accountRole</span></td>
+                <td>
+                    @* MOCK: later compare a.userID with the logged-in user's id *@
+                    @if (isDev && a.emailAddress == "dev@email.com")
+                    {
+                        <span class="text-muted small">You</span>
+                    }
+                    else if (!isDev && a.accountRole != AccountRoles.Member)
+                    {
+                        <span class="text-muted small">Not editable</span>
+                    }
+                    else
+                    {
+                        <form asp-controller="@ctrl" asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="id" value="@a.userID" />
+                            <select name="role" class="form-select form-select-sm">
+                                <option value="Member" selected="@(a.accountRole == AccountRoles.Member)">Member</option>
+                                @if (isDev)
+                                {
+                                    <option value="Officer" selected="@(a.accountRole == AccountRoles.Officer)">Officer</option>
+                                    <option value="Developer" selected="@(a.accountRole == AccountRoles.Developer)">Developer</option>
+                                }
+                            </select>
+                            <button class="btn btn-sm btn-primary">Apply</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
