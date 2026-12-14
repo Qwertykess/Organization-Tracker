@@ -1,11 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Data;
+using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.ViewModels;
 
 namespace Organization_Tracker_System.Controllers;
 
-public class OfficerController : Controller
+public class OfficerController(SystemDbContext db) : Controller
 {
     public IActionResult Events() => View(MockData.Events);
 

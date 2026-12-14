@@ -27,7 +27,7 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => e.userID);
             entity.ToTable("User_Profile");
-            entity.Property(e => e.userID).HasColumnName("User_ID").HasMaxLength(128);
+            entity.Property(e => e.userID).HasColumnName("User_ID");
             entity.Property(e => e.fullName).HasColumnName("Full_Name");
             entity.Property(e => e.emailAddress).HasColumnName("Email_Address");
             entity.Property(e => e.accountRole).HasColumnName("Account_Role");
@@ -38,8 +38,8 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => e.userID);
             entity.ToTable("User_Accounts");
-            entity.Property(e => e.userID).HasColumnName("User_ID").HasMaxLength(128);
-            entity.Property(e => e.passwordHashed).HasColumnName("Password");
+            entity.Property(e => e.userID).HasColumnName("User_ID");
+            entity.Property(e => e.passwordHashed).HasColumnName("Password").HasMaxLength(255);
 
             entity.Property(e => e.isEmailVerified).HasColumnName("Is_Email_Verified");
             entity.Property(e => e.otpCode).HasColumnName("OTP_Code");
@@ -47,11 +47,11 @@ public class SystemDbContext : DbContext
             entity.Property(e => e.dateVerified).HasColumnName("Date_Verified").HasColumnType("DATE");
 
             entity.Property(e => e.accountStatus).HasColumnName("Account_Status");
-            entity.Property(e => e.acceptedBy).HasColumnName("Accepted_By").HasMaxLength(128);
+            entity.Property(e => e.acceptedBy).HasColumnName("Accepted_By");
             entity.Property(e => e.dateAccepted).HasColumnName("Date_Accepted").HasColumnType("DATE");
 
-            entity.HasOne(e => e.user).WithMany().HasForeignKey(e => e.userID);
-            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.acceptedBy);
+            entity.HasOne(e => e.user).WithOne().HasForeignKey<UserAccountModel>(e => e.userID);
+            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.acceptedBy).OnDelete(DeleteBehavior.Restrict);
         });
 
         // EventModel class
@@ -59,11 +59,11 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => e.eventID);
             entity.ToTable("Events_Table");
-            entity.Property(e => e.eventID).HasColumnName("Event_ID").HasMaxLength(128);
+            entity.Property(e => e.eventID).HasColumnName("Event_ID");
             entity.Property(e => e.eventName).HasColumnName("Event_Name");
             entity.Property(e => e.eventDescription).HasColumnName("Event_Description").HasColumnType("NVARCHAR(MAX)");
             entity.Property(e => e.eventStatus).HasColumnName("Event_Status");
-            entity.Property(e => e.createdBy).HasColumnName("Created_By").HasMaxLength(128);
+            entity.Property(e => e.createdBy).HasColumnName("Created_By");
 
             entity.Property(e => e.eventDate).HasColumnName("Event_Date").HasColumnType("DATE");
             entity.Property(e => e.startTime).HasColumnName("Start_Time").HasColumnType("TIME");
@@ -72,7 +72,7 @@ public class SystemDbContext : DbContext
             entity.Property(e => e.participantSlots).HasColumnName("Participant_Slots");
             entity.Property(e => e.volunteerSlots).HasColumnName("Volunteer_Slots");
 
-            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.createdBy);
+            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.createdBy).OnDelete(DeleteBehavior.Restrict);
         });
 
         // EventHostModel class
@@ -80,10 +80,10 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => new { e.eventID, e.hostName });
             entity.ToTable("Event_Hosts_Table");
-            entity.Property(e => e.eventID).HasColumnName("Event_ID").HasMaxLength(128);
-            entity.Property(e => e.hostName).HasColumnName("Host_Name").HasMaxLength(128);
+            entity.Property(e => e.eventID).HasColumnName("Event_ID");
+            entity.Property(e => e.hostName).HasColumnName("Host_Name");
 
-            entity.HasOne(e => e.events).WithMany().HasForeignKey(e => e.eventID);
+            entity.HasOne(e => e.events).WithMany(ev => ev.hosts).HasForeignKey(e => e.eventID);
         });
 
         // RegistrationModel class
@@ -91,13 +91,13 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => new { e.userID, e.eventID });
             entity.ToTable("Registration_Table");
-            entity.Property(e => e.userID).HasColumnName("User_ID").HasMaxLength(128);
-            entity.Property(e => e.eventID).HasColumnName("Event_ID").HasMaxLength(128);
+            entity.Property(e => e.userID).HasColumnName("User_ID");
+            entity.Property(e => e.eventID).HasColumnName("Event_ID");
             entity.Property(e => e.joinType).HasColumnName("Join_Type");
             entity.Property(e => e.eventRegistrationDate).HasColumnName("Registration_Date").HasColumnType("DATE").HasDefaultValueSql("(CAST(GETDATE() AS DATE))");
 
-            entity.HasOne(e => e.user).WithMany().HasForeignKey(e => e.userID);
-            entity.HasOne(e => e.events).WithMany().HasForeignKey(e => e.eventID);
+            entity.HasOne(e => e.user).WithMany(u => u.registrations).HasForeignKey(e => e.userID);
+            entity.HasOne(e => e.events).WithMany(ev => ev.registrations).HasForeignKey(e => e.eventID);
         });
 
         // IDUploadModel class
@@ -105,7 +105,7 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => e.imageFileID);
             entity.ToTable("ID_Uploads");
-            entity.Property(e => e.imageFileID).HasColumnName("ID_Image_File").HasMaxLength(128);
+            entity.Property(e => e.imageFileID).HasColumnName("ID_Image_File");
             entity.Property(e => e.detectedNameByOCR).HasColumnName("OCR_Detected_Name");
         });
 
@@ -114,20 +114,19 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => new { e.userID, e.eventID });
             entity.ToTable("Attendance_Table");
-            entity.Property(e => e.eventID).HasColumnName("Event_ID").HasMaxLength(128);
-            entity.Property(e => e.userID).HasColumnName("User_ID").HasMaxLength(128);
+            entity.Property(e => e.userID).HasColumnName("User_ID");
+            entity.Property(e => e.eventID).HasColumnName("Event_ID");
             entity.Property(e => e.attendanceStatus).HasColumnName("Attendance_Status");
 
-            entity.Property(e => e.imageFileID).HasColumnName("Image_File_ID").HasMaxLength(128);
-            entity.Property(e => e.recordedBy).HasColumnName("Recorded_By").HasMaxLength(128);
+            entity.Property(e => e.imageFileID).HasColumnName("Image_File_ID");
+            entity.Property(e => e.recordedBy).HasColumnName("Recorded_By");
             entity.Property(e => e.dateRecorded).HasColumnName("Date_Recorded").HasColumnType("DATE");
 
             entity.Property(e => e.officerNotes).HasColumnName("Officer_Notes");
 
-            entity.HasOne(e => e.user).WithMany().HasForeignKey(e => e.userID);
+            entity.HasOne(e => e.registration).WithOne(r => r.attendance).HasForeignKey<AttendanceModel>(e => new { e.userID, e.eventID });
             entity.HasOne(e => e.imageID).WithMany().HasForeignKey(e => e.imageFileID);
-            entity.HasOne(e => e.events).WithMany().HasForeignKey(e => e.eventID);
-            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.recordedBy);
+            entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.recordedBy).OnDelete(DeleteBehavior.Restrict);
         });
 
         // ContributionModel class
@@ -135,12 +134,11 @@ public class SystemDbContext : DbContext
         {
             entity.HasKey(e => new { e.userID, e.eventID, e.contribution });
             entity.ToTable("Contribution_Table");
-            entity.Property(e => e.eventID).HasColumnName("Event_ID").HasMaxLength(128);
-            entity.Property(e => e.userID).HasColumnName("User_ID").HasMaxLength(128);
-            entity.Property(e => e.contribution).HasColumnName("Contribution").HasMaxLength(128);
+            entity.Property(e => e.userID).HasColumnName("User_ID");
+            entity.Property(e => e.eventID).HasColumnName("Event_ID");
+            entity.Property(e => e.contribution).HasColumnName("Contribution");
 
-            entity.HasOne(e => e.user).WithMany().HasForeignKey(e => e.userID);
-            entity.HasOne(e => e.events).WithMany().HasForeignKey(e => e.eventID);
+            entity.HasOne(e => e.attendance).WithMany(a => a.contributions).HasForeignKey(e => new { e.userID, e.eventID });
         });
     }
 }

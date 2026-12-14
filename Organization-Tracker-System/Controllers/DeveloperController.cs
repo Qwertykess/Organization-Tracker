@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Data;
+using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 
 namespace Organization_Tracker_System.Controllers;
 
-public class DeveloperController : Controller
+public class DeveloperController(SystemDbContext db) : Controller
 {
     public IActionResult Roles()
     {

@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Organization_Tracker_System.Models;
 
 namespace Organization_Tracker_System.Controllers;
 
-public class AccountController : Controller
+public class AccountController(SystemDbContext db) : Controller
 {
     
     private void SetRole(string role) =>

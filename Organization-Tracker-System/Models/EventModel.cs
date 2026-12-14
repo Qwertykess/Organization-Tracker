@@ -32,4 +32,15 @@ public class EventModel
 
     // Declaration of Foreign Keys
     public UserModel? officer { get; set; }
-}   
+
+    // Event consists of the list of registered participants and has a list of hosts
+    public ICollection<RegistrationModel> registrations { get; set; } = new List<RegistrationModel>();
+    public ICollection<EventHostModel> hosts { get; set; } = new List<EventHostModel>();
+
+    // Count the participants and olunteers 
+    // then compute the available slots for participants and volunteer
+    public int Participants => registrations.Count(regParticipant => regParticipant.joinType == JoinType.Participant);
+    public int Volunteers => registrations.Count(regVolunteer => regVolunteer.joinType == JoinType.Volunteer);
+    public int ParticipantsLeft => participantSlots - Participants;
+    public int VolunteersLeft => volunteerSlots - Volunteers;
+}

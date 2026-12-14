@@ -19,4 +19,10 @@ public class UserModel
     [Required, StringLength(100)]
     public string emailAddress { get; set; } = string.Empty;
     public AccountRoles accountRole { get; set;} = AccountRoles.Member;
+
+    // Member hisory details
+    public ICollection<RegistrationModel> registrations { get; set; } = new List<RegistrationModel>();
+    public int Joined => registrations.Count;
+    public int Attended => registrations.Count(r => r.attendance?.attendanceStatus == AttendanceStatus.Present);
+    public double Rate => Joined == 0 ? 0 : Math.Round(100.0 * Attended / Joined, 1);
 }
