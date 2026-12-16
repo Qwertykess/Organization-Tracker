@@ -25,31 +25,26 @@ namespace Organization_Tracker_System.Migrations
             modelBuilder.Entity("Organization_Tracker_System.Models.AttendanceModel", b =>
                 {
                     b.Property<string>("userID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("User_ID");
 
                     b.Property<string>("eventID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Event_ID");
-
-                    b.Property<string>("contribution")
-                        .HasColumnType("nvarchar(450)")
-                        .HasColumnName("Contribution");
 
                     b.Property<int>("attendanceStatus")
                         .HasColumnType("int")
                         .HasColumnName("Attendance_Status");
 
-                    b.Property<DateOnly>("dateRecorded")
-                        .HasColumnType("date")
+                    b.Property<DateOnly?>("dateRecorded")
+                        .HasColumnType("DATE")
                         .HasColumnName("Date_Recorded");
 
-                    b.Property<string>("detectedNameByOCR")
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("OCR_Detected_Name");
-
                     b.Property<string>("imageFileID")
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
                         .HasColumnName("Image_File_ID");
 
                     b.Property<string>("officerNotes")
@@ -57,27 +52,51 @@ namespace Organization_Tracker_System.Migrations
                         .HasColumnName("Officer_Notes");
 
                     b.Property<string>("recordedBy")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Recorded_By");
 
-                    b.HasKey("userID", "eventID", "contribution");
+                    b.HasKey("userID", "eventID");
 
-                    b.HasIndex("eventID");
+                    b.HasIndex("imageFileID");
 
                     b.HasIndex("recordedBy");
 
                     b.ToTable("Attendance_Table", (string)null);
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.EventHosts", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.ContributionModel", b =>
+                {
+                    b.Property<string>("userID")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("User_ID");
+
+                    b.Property<string>("eventID")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("Event_ID");
+
+                    b.Property<string>("contribution")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("Contribution");
+
+                    b.HasKey("userID", "eventID", "contribution");
+
+                    b.ToTable("Contribution_Table", (string)null);
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.EventHostModel", b =>
                 {
                     b.Property<string>("eventID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Event_ID");
 
                     b.Property<string>("hostName")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
                         .HasColumnName("Host_Name");
 
                     b.HasKey("eventID", "hostName");
@@ -85,33 +104,36 @@ namespace Organization_Tracker_System.Migrations
                     b.ToTable("Event_Hosts_Table", (string)null);
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.EventsModel", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.EventModel", b =>
                 {
                     b.Property<string>("eventID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Event_ID");
 
                     b.Property<string>("createdBy")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Created_By");
 
                     b.Property<TimeOnly>("endTime")
-                        .HasColumnType("time")
+                        .HasColumnType("TIME")
                         .HasColumnName("End_Time");
 
                     b.Property<DateOnly>("eventDate")
-                        .HasColumnType("date")
+                        .HasColumnType("DATE")
                         .HasColumnName("Event_Date");
 
                     b.Property<string>("eventDescription")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
+                        .HasColumnType("NVARCHAR(MAX)")
                         .HasColumnName("Event_Description");
 
                     b.Property<string>("eventName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
                         .HasColumnName("Event_Name");
 
                     b.Property<int>("eventStatus")
@@ -123,7 +145,7 @@ namespace Organization_Tracker_System.Migrations
                         .HasColumnName("Participant_Slots");
 
                     b.Property<TimeOnly>("startTime")
-                        .HasColumnType("time")
+                        .HasColumnType("TIME")
                         .HasColumnName("Start_Time");
 
                     b.Property<int>("volunteerSlots")
@@ -137,19 +159,40 @@ namespace Organization_Tracker_System.Migrations
                     b.ToTable("Events_Table", (string)null);
                 });
 
+            modelBuilder.Entity("Organization_Tracker_System.Models.IDUploadModel", b =>
+                {
+                    b.Property<string>("imageFileID")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
+                        .HasColumnName("ID_Image_File");
+
+                    b.Property<string>("detectedNameByOCR")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("OCR_Detected_Name");
+
+                    b.HasKey("imageFileID");
+
+                    b.ToTable("ID_Uploads", (string)null);
+                });
+
             modelBuilder.Entity("Organization_Tracker_System.Models.RegistrationModel", b =>
                 {
                     b.Property<string>("userID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("User_ID");
 
                     b.Property<string>("eventID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Event_ID");
 
                     b.Property<DateOnly>("eventRegistrationDate")
-                        .HasColumnType("date")
-                        .HasColumnName("Registration_Date");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("DATE")
+                        .HasColumnName("Registration_Date")
+                        .HasDefaultValueSql("(CAST(GETDATE() AS DATE))");
 
                     b.Property<int>("joinType")
                         .HasColumnType("int")
@@ -162,56 +205,46 @@ namespace Organization_Tracker_System.Migrations
                     b.ToTable("Registration_Table", (string)null);
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.UserModel", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.UserAccountModel", b =>
                 {
                     b.Property<string>("userID")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("User_ID");
 
                     b.Property<string>("acceptedBy")
-                        .HasColumnType("nvarchar(450)")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
                         .HasColumnName("Accepted_By");
-
-                    b.Property<int>("accountRole")
-                        .HasColumnType("int")
-                        .HasColumnName("Account_Role");
 
                     b.Property<int>("accountStatus")
                         .HasColumnType("int")
                         .HasColumnName("Account_Status");
 
                     b.Property<DateOnly?>("dateAccepted")
-                        .HasColumnType("date")
+                        .HasColumnType("DATE")
                         .HasColumnName("Date_Accepted");
 
                     b.Property<DateOnly?>("dateVerified")
-                        .HasColumnType("date")
+                        .HasColumnType("DATE")
                         .HasColumnName("Date_Verified");
-
-                    b.Property<string>("emailAddress")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("Email_Address");
-
-                    b.Property<string>("fullName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)")
-                        .HasColumnName("Full_Name");
 
                     b.Property<bool>("isEmailVerified")
                         .HasColumnType("bit")
                         .HasColumnName("Is_Email_Verified");
 
-                    b.Property<int?>("otpCode")
-                        .HasColumnType("int")
+                    b.Property<string>("otpCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)")
                         .HasColumnName("OTP_Code");
 
                     b.Property<DateTime?>("otpExpiry")
-                        .HasColumnType("datetime2")
+                        .HasColumnType("DATETIME2")
                         .HasColumnName("OTP_Expires_At");
 
                     b.Property<string>("passwordHashed")
-                        .HasColumnType("nvarchar(max)")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)")
                         .HasColumnName("Password");
 
                     b.HasKey("userID");
@@ -221,37 +254,73 @@ namespace Organization_Tracker_System.Migrations
                     b.ToTable("User_Accounts", (string)null);
                 });
 
+            modelBuilder.Entity("Organization_Tracker_System.Models.UserModel", b =>
+                {
+                    b.Property<string>("userID")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)")
+                        .HasColumnName("User_ID");
+
+                    b.Property<int>("accountRole")
+                        .HasColumnType("int")
+                        .HasColumnName("Account_Role");
+
+                    b.Property<string>("emailAddress")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Email_Address");
+
+                    b.Property<string>("fullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("Full_Name");
+
+                    b.HasKey("userID");
+
+                    b.ToTable("User_Profile", (string)null);
+                });
+
             modelBuilder.Entity("Organization_Tracker_System.Models.AttendanceModel", b =>
                 {
-                    b.HasOne("Organization_Tracker_System.Models.EventsModel", "events")
+                    b.HasOne("Organization_Tracker_System.Models.IDUploadModel", "imageID")
                         .WithMany()
-                        .HasForeignKey("eventID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("imageFileID");
 
                     b.HasOne("Organization_Tracker_System.Models.UserModel", "officer")
                         .WithMany()
                         .HasForeignKey("recordedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Organization_Tracker_System.Models.RegistrationModel", "registration")
+                        .WithOne("attendance")
+                        .HasForeignKey("Organization_Tracker_System.Models.AttendanceModel", "userID", "eventID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Organization_Tracker_System.Models.UserModel", "user")
-                        .WithMany()
-                        .HasForeignKey("userID")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("events");
+                    b.Navigation("imageID");
 
                     b.Navigation("officer");
 
-                    b.Navigation("user");
+                    b.Navigation("registration");
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.EventHosts", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.ContributionModel", b =>
                 {
-                    b.HasOne("Organization_Tracker_System.Models.EventsModel", "events")
-                        .WithMany()
+                    b.HasOne("Organization_Tracker_System.Models.AttendanceModel", "attendance")
+                        .WithMany("contributions")
+                        .HasForeignKey("userID", "eventID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("attendance");
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.EventHostModel", b =>
+                {
+                    b.HasOne("Organization_Tracker_System.Models.EventModel", "events")
+                        .WithMany("hosts")
                         .HasForeignKey("eventID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -259,12 +328,12 @@ namespace Organization_Tracker_System.Migrations
                     b.Navigation("events");
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.EventsModel", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.EventModel", b =>
                 {
                     b.HasOne("Organization_Tracker_System.Models.UserModel", "officer")
                         .WithMany()
                         .HasForeignKey("createdBy")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("officer");
@@ -272,14 +341,14 @@ namespace Organization_Tracker_System.Migrations
 
             modelBuilder.Entity("Organization_Tracker_System.Models.RegistrationModel", b =>
                 {
-                    b.HasOne("Organization_Tracker_System.Models.EventsModel", "events")
-                        .WithMany()
+                    b.HasOne("Organization_Tracker_System.Models.EventModel", "events")
+                        .WithMany("registrations")
                         .HasForeignKey("eventID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Organization_Tracker_System.Models.UserModel", "user")
-                        .WithMany()
+                        .WithMany("registrations")
                         .HasForeignKey("userID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -289,13 +358,44 @@ namespace Organization_Tracker_System.Migrations
                     b.Navigation("user");
                 });
 
-            modelBuilder.Entity("Organization_Tracker_System.Models.UserModel", b =>
+            modelBuilder.Entity("Organization_Tracker_System.Models.UserAccountModel", b =>
                 {
                     b.HasOne("Organization_Tracker_System.Models.UserModel", "officer")
                         .WithMany()
-                        .HasForeignKey("acceptedBy");
+                        .HasForeignKey("acceptedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Organization_Tracker_System.Models.UserModel", "user")
+                        .WithOne()
+                        .HasForeignKey("Organization_Tracker_System.Models.UserAccountModel", "userID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("officer");
+
+                    b.Navigation("user");
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.AttendanceModel", b =>
+                {
+                    b.Navigation("contributions");
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.EventModel", b =>
+                {
+                    b.Navigation("hosts");
+
+                    b.Navigation("registrations");
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.RegistrationModel", b =>
+                {
+                    b.Navigation("attendance");
+                });
+
+            modelBuilder.Entity("Organization_Tracker_System.Models.UserModel", b =>
+                {
+                    b.Navigation("registrations");
                 });
 #pragma warning restore 612, 618
         }

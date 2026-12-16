@@ -1,15 +1,18 @@
-@model List<EventItem>
+@model List<Organization_Tracker_System.Models.EventModel>
 @{
     ViewData["Title"] = "Events";
     var role = Context.Request.Cookies["role"] ?? "none";
+    var hostsByEvent = ViewBag.HostsByEventId as Dictionary<string, List<string>> ?? new Dictionary<string, List<string>>();
 }
 <h2 class="mb-3">Upcoming Events</h2>
 <div class="row g-3">
+        
     @foreach (var e in Model)
     {
         bool open = e.eventStatus == EventStatus.Open;
-        bool canParticipate = open && e.ParticipantsLeft > 0;
-        bool canVolunteer = open && e.VolunteersLeft > 0;
+        bool canParticipate = open && e.participantSlots > 0;
+        bool canVolunteer = open && e.volunteerSlots > 0;
+        var hosts = hostsByEvent.TryGetValue(e.eventID, out var list) ? list : new List<string>();
         <div class="col-md-6 col-lg-4">
             <div class="card h-100">
                 <div class="card-body">
@@ -18,9 +21,9 @@
                         <span class="badge @(e.eventStatus == EventStatus.Open ? "bg-success" : e.eventStatus == EventStatus.Closed ? "bg-warning text-dark" : "bg-secondary")">@e.eventStatus</span>
                     </div>
                     <p class="text-muted small mb-1">@e.eventDate.ToString("MMM dd, yyyy") &middot; @e.startTime.ToString("h:mm tt") - @e.endTime.ToString("h:mm tt")</p>
-                    <p class="text-muted small mb-1">Hosted by @string.Join(", ", e.hosts)</p>
+                    <p class="text-muted small mb-1">Hosted by @string.Join(", ", hosts)</p>
                     <p class="card-text">@e.eventDescription</p>
-                    <p class="small mb-0">Participant slots left: <strong>@e.ParticipantsLeft</strong> &middot; Volunteer slots left: <strong>@e.VolunteersLeft</strong></p>
+                    <p class="small mb-0">Participant slots left: <strong>@e.participantSlots</strong> &middot; Volunteer slots left: <strong>@e.volunteerSlots</strong></p>
                 </div>
                 <div class="card-footer bg-white border-0 d-flex gap-2">
                     <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@e.eventID">Details</a>
@@ -30,6 +33,7 @@
                         if (canParticipate)
                         {
                             <form asp-action="Join" method="post"><input type="hidden" name="id" value="@e.eventID" /><input type="hidden" name="joinAs" value="Participant" /><button class="btn btn-brand btn-sm">Join as Participant</button></form>
+                            @*Ask for email and full name after clicking this*@
                         }
                         else
                         {
