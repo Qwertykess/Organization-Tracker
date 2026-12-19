@@ -17,28 +17,56 @@ public class EventsController(SystemDbContext dbContext) : Controller
         return View(events);
     }
 
-    public IActionResult Details(string id){
+    public IActionResult Details(string id)
+    {
         var checkEventIfNull = dbContext.Events.AsNoTracking().FirstOrDefault(x => x.eventID == id);
-
         if (checkEventIfNull == null) return NotFound();
-        else return View(checkEventIfNull);
+
+        ViewBag.Hosts = dbContext.HostedEvents
+            .Where(h => h.eventID == id)
+            .Select(h => h.hostName)
+            .ToList();
+
+        return View(checkEventIfNull);
     }
 
     [HttpPost]
     public IActionResult Join(string id, JoinType joinAs)
     {
         var eventInfo = dbContext.Events.FirstOrDefault(x => x.eventID == id);
-        if (eventInfo == null)
+        if (eventInfo == null) return NotFound();
+
+        // only guests and members can join (reads the demo role cookie for now)
+        var role = Request.Cookies["role"];
+        if (role != "guest" && role != "member")
         {
-            return NotFound();
+            TempData["Msg"] = "Please log in as a member or guest before joining an event.";
+            return RedirectToAction("Login", "Account");
         }
 
-        // Replace with the logged-in user's ID once auth/session is wired
+        // Temp until real login
         var currentUserId = User?.Identity?.Name;
         if (string.IsNullOrWhiteSpace(currentUserId))
         {
-            TempData["Error"] = "Please log in before joining an event.";
-            return RedirectToAction("Login", "Account");
+            currentUserId = role == "guest" ? "G001" : "U002";
+        }
+
+        if (eventInfo.eventStatus != EventStatus.Open)
+        {
+            TempData["Msg"] = "Registration for this event is not open.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // guests can only join as participants
+        if (role == "guest") joinAs = JoinType.Participant;
+
+        // are there still slots? count the current registrations of that type
+        int taken = dbContext.Registration.Count(r => r.eventID == id && r.joinType == joinAs);
+        int slots = joinAs == JoinType.Participant ? eventInfo.participantSlots : eventInfo.volunteerSlots;
+        if (taken >= slots)
+        {
+            TempData["Msg"] = $"No {joinAs} slots left for this event.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         var alreadyJoined = dbContext.Registration.Any(r => r.eventID == id && r.userID == currentUserId);
