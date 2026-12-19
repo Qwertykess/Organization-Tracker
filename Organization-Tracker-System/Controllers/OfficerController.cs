@@ -99,12 +99,47 @@ public class OfficerController(SystemDbContext db) : Controller
 
     public IActionResult Attendance() => View(MockData.Events);
 
-    public IActionResult Members() => View(MockData.Members);
+    public IActionResult Members()
+    {
+        var memberList = new List<MemberRow>();
+
+        // only accepted accounts whose role is Member
+        var accounts = db.UserAccount
+            .Where(a => a.accountStatus == AccountStatus.Accepted)
+            .ToList();
+
+        foreach (var account in accounts)
+        {
+            var user = db.Users.Find(account.userID);
+            if (user == null) continue;
+            if (user.accountRole != AccountRoles.Member) continue;
+
+            memberList.Add(new MemberRow
+            {
+                userID = user.userID,
+                fullName = user.fullName,
+                emailAddress = user.emailAddress,
+                History = BuildHistory(user.userID)
+            });
+        }
+
+        return View(memberList.OrderBy(m => m.fullName).ToList());
+    }
 
     public IActionResult MemberDetails(string id)
     {
-        var m = MockData.Members.FirstOrDefault(x => x.userID == id);
-        return m == null ? NotFound() : View(m);
+        var user = db.Users.Find(id);
+        if (user == null) return NotFound();
+
+        var member = new MemberRow
+        {
+            userID = user.userID,
+            fullName = user.fullName,
+            emailAddress = user.emailAddress,
+            History = BuildHistory(user.userID)
+        };
+
+        return View(member);
     }
 
     public IActionResult Pending()
@@ -230,5 +265,46 @@ public class OfficerController(SystemDbContext db) : Controller
         }
 
         return "E" + (highest + 1).ToString("000");   // E001, E002, E003...
+    }
+
+    // builds the history rows of one user (private, so it is not a page)
+    private List<HistoryRow> BuildHistory(string userId)
+    {
+        var history = new List<HistoryRow>();
+
+        var registrations = db.Registration.Where(r => r.userID == userId).ToList();
+
+        foreach (var reg in registrations)
+        {
+            var ev = db.Events.Find(reg.eventID);
+            if (ev == null) continue;
+
+            var row = new HistoryRow
+            {
+                eventName = ev.eventName,
+                eventDate = ev.eventDate,
+                joinType = reg.joinType
+            };
+
+            // attendance is empty until an officer records it
+            var attendance = db.Attendance.Find(reg.userID, reg.eventID);
+            if (attendance != null)
+            {
+                row.attendanceStatus = attendance.attendanceStatus;
+            }
+
+            var contributions = db.Contribution
+                .Where(c => c.userID == reg.userID && c.eventID == reg.eventID)
+                .ToList();
+
+            foreach (var c in contributions)
+            {
+                if (c.contribution != "None") row.contributions.Add(c.contribution);
+            }
+
+            history.Add(row);
+        }
+
+        return history.OrderByDescending(h => h.eventDate).ToList();
     }
 }
