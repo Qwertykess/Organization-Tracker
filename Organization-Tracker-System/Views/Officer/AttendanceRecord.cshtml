@@ -1,0 +1,66 @@
+﻿@model List<Organization_Tracker_System.ViewModels.AttendanceRowModel>
+@{
+    ViewData["Title"] = "Record Attendance";
+    string eventId = ViewBag.EventID;
+}
+<a asp-action="Attendance" class="small">&larr; Back to attendance</a>
+<h2 class="mt-2 mb-0">@ViewBag.EventName</h2>
+<p class="text-muted">@ViewBag.EventDate</p>
+@if (TempData["Msg"] != null)
+{
+    <div class="alert alert-info">@TempData["Msg"]</div>
+}
+<table class="table bg-white shadow-sm align-middle">
+    <thead class="table-light"><tr><th>Name</th><th>Joined as</th><th>Attendance and notes</th><th>Contributions</th></tr></thead>
+    <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.fullName</td>
+                <td>@r.joinType</td>
+                <td>
+                    <form asp-action="RecordAttendance" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="eventId" value="@eventId" />
+                        <input type="hidden" name="userId" value="@r.userID" />
+                        <select name="status" class="form-select form-select-sm" style="width:auto">
+                            @foreach (var s in Enum.GetValues<AttendanceStatus>())
+                            {
+                                <option value="@s" selected="@(s == r.status)">@s.ToString().Replace("_", " ")</option>
+                            }
+                        </select>
+                        <input name="notes" value="@r.notes" class="form-control form-control-sm" placeholder="Officer notes" />
+                        <button class="btn btn-sm btn-brand">Save</button>
+                    </form>
+                </td>
+                <td>
+                    @if (r.joinType == JoinType.Volunteer)
+                    {
+                        foreach (var c in r.contributions)
+                        {
+                            <form asp-action="RemoveContribution" method="post" class="d-inline">
+                                <input type="hidden" name="eventId" value="@eventId" />
+                                <input type="hidden" name="userId" value="@r.userID" />
+                                <input type="hidden" name="contribution" value="@c" />
+                                <button class="btn btn-sm btn-outline-secondary mb-1">@c &times;</button>
+                            </form>
+                        }
+                        <form asp-action="AddContribution" method="post" class="d-flex gap-1 mt-1">
+                            <input type="hidden" name="eventId" value="@eventId" />
+                            <input type="hidden" name="userId" value="@r.userID" />
+                            <input name="contribution" class="form-control form-control-sm" placeholder="Add contribution" />
+                            <button class="btn btn-sm btn-outline-primary">Add</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="4" class="text-muted">Nobody has registered for this event.</td></tr>
+        }
+    </tbody>
+</table>

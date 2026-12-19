@@ -19,6 +19,14 @@
             <button id="scanBtn" class="btn btn-brand" disabled><i class="bi bi-upc-scan"></i> Scan with OCR</button>
             <p class="small text-muted mt-2 mb-0">The detected name must match a registered participant of the event.</p>
         </div>
+        <div class="card shadow-sm p-3 mt-3">
+            @* Added manual attendance recording (in case OCR fails ) *@
+            <h5>Record attendance manually</h5>
+            @foreach (var e in Model)
+            {
+                <a class="btn btn-outline-primary btn-sm mb-1" asp-action="AttendanceRecord" asp-route-id="@e.eventID">@e.eventName</a>
+            }
+        </div>
     </div>
     <div class="col-lg-7">
         <div class="card shadow-sm p-3">

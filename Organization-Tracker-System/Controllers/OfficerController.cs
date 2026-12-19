@@ -97,7 +97,144 @@ public class OfficerController(SystemDbContext db) : Controller
         return RedirectToAction(nameof(Events));
     }
 
-    public IActionResult Attendance() => View(MockData.Events);
+    public IActionResult Attendance()
+    {
+        var list = new List<EventItem>();
+
+        var events = db.Events.OrderByDescending(e => e.eventDate).ToList();
+        foreach (var e in events)
+        {
+            list.Add(ToItem(e));
+        }
+
+        return View(list);
+    }
+
+    public IActionResult AttendanceRecord(string id)
+    {
+        var ev = db.Events.Find(id);
+        if (ev == null) return NotFound();
+
+        var rows = new List<AttendanceRowModel>();
+
+        var registrations = db.Registration.Where(r => r.eventID == id).ToList();
+        foreach (var reg in registrations)
+        {
+            var user = db.Users.Find(reg.userID);
+            if (user == null) continue;
+
+            var row = new AttendanceRowModel
+            {
+                userID = user.userID,
+                fullName = user.fullName,
+                joinType = reg.joinType
+            };
+
+            var attendance = db.Attendance.Find(reg.userID, reg.eventID);
+            if (attendance != null)
+            {
+                row.status = attendance.attendanceStatus;
+                row.notes = attendance.officerNotes;
+            }
+
+            var contributions = db.Contribution
+                .Where(c => c.userID == reg.userID && c.eventID == reg.eventID)
+                .ToList();
+            foreach (var c in contributions)
+            {
+                row.contributions.Add(c.contribution);
+            }
+
+            rows.Add(row);
+        }
+
+        ViewBag.EventID = ev.eventID;
+        ViewBag.EventName = ev.eventName;
+        ViewBag.EventDate = ev.eventDate.ToString("MMM dd, yyyy");
+
+        return View(rows.OrderBy(r => r.fullName).ToList());
+    }
+
+    [HttpPost]
+    public IActionResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes)
+    {
+        var reg = db.Registration.Find(userId, eventId);
+        if (reg == null) return NotFound();
+
+        var attendance = GetOrCreateAttendance(userId, eventId);
+
+        attendance.attendanceStatus = status;
+        attendance.officerNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        attendance.recordedBy = "U010";   // TEMPORARY: officer's User_ID until login is added (step 7)
+        attendance.dateRecorded = DateOnly.FromDateTime(DateTime.Today);
+
+        db.SaveChanges();
+
+        TempData["Msg"] = "Attendance saved.";
+        return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+    }
+
+    [HttpPost]
+    public IActionResult AddContribution(string eventId, string userId, string contribution)
+    {
+        var reg = db.Registration.Find(userId, eventId);
+        if (reg == null) return NotFound();
+
+        if (reg.joinType != JoinType.Volunteer)
+        {
+            TempData["Msg"] = "Only volunteers can have contributions.";
+            return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+        }
+
+        contribution = (contribution ?? "").Trim();
+        if (contribution == "" || contribution == "None" || contribution.Length > 150)
+        {
+            TempData["Msg"] = "Contribution not saved: write something up to 150 characters.";
+            return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+        }
+
+        var alreadyThere = db.Contribution.Any(c => c.userID == userId && c.eventID == eventId && c.contribution == contribution);
+        if (alreadyThere)
+        {
+            TempData["Msg"] = "That contribution is already listed.";
+            return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+        }
+
+        // a contribution needs an attendance row, so make one if it is missing
+        GetOrCreateAttendance(userId, eventId);
+
+        db.Contribution.Add(new ContributionModel { userID = userId, eventID = eventId, contribution = contribution });
+        db.SaveChanges();
+
+        TempData["Msg"] = "Contribution added.";
+        return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+    }
+
+    [HttpPost]
+    public IActionResult RemoveContribution(string eventId, string userId, string contribution)
+    {
+        var c = db.Contribution.Find(userId, eventId, contribution);
+        if (c != null)
+        {
+            db.Contribution.Remove(c);
+            db.SaveChanges();
+            TempData["Msg"] = "Contribution removed.";
+        }
+
+        return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
+    }
+
+    // finds the attendance row, or adds a new one (private, so it is not a page)
+    private AttendanceModel GetOrCreateAttendance(string userId, string eventId)
+    {
+        var attendance = db.Attendance.Find(userId, eventId);
+        if (attendance == null)
+        {
+            attendance = new AttendanceModel { userID = userId, eventID = eventId };
+            db.Attendance.Add(attendance);
+        }
+        return attendance;
+    }
 
     public IActionResult Members()
     {
