@@ -30,6 +30,8 @@ public class SystemDbContext : DbContext
             entity.Property(e => e.userID).HasColumnName("User_ID");
             entity.Property(e => e.fullName).HasColumnName("Full_Name");
             entity.Property(e => e.emailAddress).HasColumnName("Email_Address");
+            entity.HasIndex(e => e.emailAddress).IsUnique();
+            
             entity.Property(e => e.accountRole).HasColumnName("Account_Role");
         });
 
