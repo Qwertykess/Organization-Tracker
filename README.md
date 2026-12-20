@@ -40,7 +40,7 @@ Officers can record attendance by uploading a photo of a participant's ID. The n
 4. Set the Gmail address and an app password for the verification emails. The following should be executed locally for the 2FA registration to work:
    ```
    dotnet user-secrets set "Email:Address" "stud.orgtracker@gmail.com"
-   dotnet user-secrets set "Email:AppPassword" "stud.orgtracker01"
+   dotnet user-secrets set "Email:AppPassword" "disf xnhd rlxx ncte"
    ```
 
 5. Run the app:
