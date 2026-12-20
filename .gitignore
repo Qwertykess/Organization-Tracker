@@ -58,3 +58,6 @@ nunit-*.xml
 
 # VSCode
 .vscode
+
+# OCR Images (saved only in personal machine)
+UploadedIds/

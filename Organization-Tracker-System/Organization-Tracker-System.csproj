@@ -19,6 +19,6 @@
     <PackageReference Include="Sdcb.SimdCodecs" Version="2.1.0" />
     <PackageReference Include="Sdcb.SimdPaddleOCR" Version="3.0.0" />
     <PackageReference Include="Sdcb.SimdPaddleOCR.Models.ChineseV6Small" Version="1.0.0" />
-  <Content Include="Views\Officer\Scan.cshtml" /></ItemGroup>
+  </ItemGroup>
   
 </Project>

@@ -6,6 +6,12 @@ using Organization_Tracker_System.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
+// For OCR Checking
+using Sdcb.SimdCodecs;
+using Sdcb.SimdCodecs.Abstractions;
+using Sdcb.SimdPaddleOCR;
+using Sdcb.SimdPaddleOCR.Models.ChineseV6Small;
+
 namespace Organization_Tracker_System.Controllers;
 
 [Authorize(Roles = "Officer,Developer")]
@@ -109,6 +115,32 @@ public class OfficerController(SystemDbContext db) : Controller
             list.Add(ToItem(e));
         }
 
+        // people recorded through an ID scan, newest first
+        var scanned = new List<ScanRowModel>();
+
+        var rows = db.Attendance
+            .Where(a => a.imageFileID != null)
+            .OrderByDescending(a => a.dateRecorded)
+            .Take(20)
+            .ToList();
+
+        foreach (var a in rows)
+        {
+            var user = db.Users.Find(a.userID);
+            var ev = db.Events.Find(a.eventID);
+            var upload = db.IDUploads.Find(a.imageFileID!);
+            if (user == null || ev == null) continue;
+
+            scanned.Add(new ScanRowModel
+            {
+                eventName = ev.eventName,
+                fullName = user.fullName,
+                detectedText = upload?.detectedNameByOCR ?? "",
+                status = a.attendanceStatus
+            });
+        }
+
+        ViewBag.Scanned = scanned;
         return View(list);
     }
 
@@ -451,5 +483,133 @@ public class OfficerController(SystemDbContext db) : Controller
         }
 
         return history.OrderByDescending(h => h.eventDate).ToList();
+    }
+
+    public IActionResult Scan(string id)
+    {
+        var ev = db.Events.Find(id);
+        if (ev == null) return NotFound();
+
+        ViewBag.EventID = ev.eventID;
+        ViewBag.EventName = ev.eventName;
+        return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Scan(string id, IFormFile? idImage)
+    {
+        var ev = db.Events.Find(id);
+        if (ev == null) return NotFound();
+
+        ViewBag.EventID = ev.eventID;
+        ViewBag.EventName = ev.eventName;
+
+        // 1. check that a .jpg or .png was chosen
+        if (idImage == null)
+        {
+            ViewBag.ResultMessage = "Please choose an image.";
+            return View();
+        }
+
+        string ext = Path.GetExtension(idImage.FileName).ToLower();
+        if (ext != ".jpg" && ext != ".jpeg" && ext != ".png")
+        {
+            ViewBag.ResultMessage = "Please choose a .jpg or .png image.";
+            return View();
+        }
+
+        // 2. read the text from the image
+        string text = "";
+        try
+        {
+            var memory = new MemoryStream();
+            await idImage.CopyToAsync(memory);
+            byte[] bytes = memory.ToArray();
+
+            using PaddleOcrAll ocr = await PaddleOcrAll.LoadAsync(ChineseV6SmallModels.Default);
+            using PixelBuffer image = ImageCodecs.Decode(bytes, PixelFormat.Bgr24, new DecodeOptions { ApplyOrientation = true });
+            PaddleOcrResult result = ocr.Run(image.Pixels, image.Width, image.Height, image.Stride);
+
+            text = result.Text.ToUpper();
+        }
+        catch (Exception)
+        {
+            ViewBag.ResultMessage = "Could not read the image. Try a clearer .jpg photo.";
+            return View();
+        }
+
+        ViewBag.DetectedText = text;
+
+        // 3. find the registered people whose name appears in the text
+        var matches = new List<UserModel>();
+        var registrations = db.Registration.Where(r => r.eventID == id).ToList();
+
+        foreach (var reg in registrations)
+        {
+            var user = db.Users.Find(reg.userID);
+            if (user == null) continue;
+
+            bool allWordsFound = true;
+            string[] nameWords = user.fullName.ToUpper().Split(' ');
+
+            foreach (var word in nameWords)
+            {
+                if (word != "" && !text.Contains(word))
+                {
+                    allWordsFound = false;
+                }
+            }
+
+            if (allWordsFound)
+            {
+                matches.Add(user);
+            }
+        }
+
+        if (matches.Count == 0)
+        {
+            ViewBag.ResultMessage = "No registered person of this event matches the name on the ID.";
+            return View();
+        }
+
+        if (matches.Count > 1)
+        {
+            ViewBag.ResultMessage = "More than one person matches. Record the attendance manually.";
+            return View();
+        }
+
+        var person = matches[0];
+
+        // 4. save the image in a private folder (not wwwroot)
+        string folder = Path.Combine(Directory.GetCurrentDirectory(), "UploadedIds");
+        Directory.CreateDirectory(folder);
+
+        string fileName = id + "_" + person.userID + "_" + DateTime.Now.ToString("yyyyMMddHHmmss") + ext;
+        using (var fileStream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
+        {
+            await idImage.CopyToAsync(fileStream);
+        }
+
+        // 5. write the upload and mark the person as present
+        var upload = new IDUploadModel();
+        upload.imageFileID = fileName;
+        upload.detectedNameByOCR = person.fullName.ToUpper();
+        db.IDUploads.Add(upload);
+
+        var attendance = GetOrCreateAttendance(person.userID, id);
+        attendance.attendanceStatus = AttendanceStatus.Present;
+        attendance.imageFileID = fileName;
+        attendance.recordedBy = User.Identity?.Name;
+        attendance.dateRecorded = DateOnly.FromDateTime(DateTime.Today);
+        if (attendance.officerNotes == null)
+        {
+            attendance.officerNotes = "Verified via ID (OCR)";
+        }
+
+        db.SaveChanges();
+
+        ViewBag.ResultOk = true;
+        ViewBag.ResultMessage = person.fullName + " was recorded as Present.";
+        return View();
     }
 }

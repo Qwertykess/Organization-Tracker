@@ -1,0 +1,25 @@
+﻿@{
+    ViewData["Title"] = "Scan ID";
+}
+<a asp-action="AttendanceRecord" asp-route-id="@ViewBag.EventID" class="small">&larr; Back to attendance</a>
+<h2 class="mt-2 mb-1">Scan an ID</h2>
+<p class="text-muted">@ViewBag.EventName</p>
+
+@if (ViewBag.ResultMessage != null)
+{
+    <div class="alert @(ViewBag.ResultOk == true ? "alert-success" : "alert-warning")">@ViewBag.ResultMessage</div>
+}
+
+<div class="card shadow-sm p-3" style="max-width:560px">
+    <form asp-action="Scan" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="id" value="@ViewBag.EventID" />
+        <label class="form-label">Photo of the participant's ID (.jpg or .png)</label>
+        <input type="file" name="idImage" accept="image/png,image/jpeg" class="form-control mb-3" required />
+        <button class="btn btn-brand">Scan and record</button>
+    </form>
+</div>
+
+@if (ViewBag.DetectedText != null)
+{
+    <p class="small text-muted mt-3">Text found: @ViewBag.DetectedText</p>
+}
