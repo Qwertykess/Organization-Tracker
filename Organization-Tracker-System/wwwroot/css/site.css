@@ -1,31 +1,623 @@
 html {
-  font-size: 14px;
+    font-size: 14px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+    html {
+        font-size: 16px;
+    }
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
 }
 
 html {
-  position: relative;
-  min-height: 100%;
+    position: relative;
+    min-height: 100%;
 }
 
 body {
-  margin-bottom: 60px;
+    margin-bottom: 60px;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+    color: var(--bs-secondary-color);
+    text-align: end;
 }
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+    text-align: start;
+}
+
+/* ===== OrgSync app theme (all pages except the homepage; scoped to .app-page) ===== */
+
+/* OrgSync app theme - every page EXCEPT the homepage.
+   Scoped to body.app-page so home.css / the homepage are untouched. */
+
+body.app-page {
+    --ink: #1d1250;
+    --violet: #5526c9;
+    --violet-deep: #2c0a70;
+    --lime: #b9e05b;
+    --soft: #e4dcff;
+    --muted: #6b6590;
+    --field: #d4cbf3;
+    font-family: Nunito, system-ui, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, var(--violet-deep), var(--violet)) fixed;
+}
+
+    body.app-page main {
+        flex: 1;
+    }
+
+/* ---------- NAVBAR ---------- */
+.app-page .navbar.bg-brand {
+    background: #1a1050;
+    padding: .75rem 0;
+}
+
+.app-page .navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.55rem;
+    font-weight: 900;
+    color: #fff;
+    text-align: left;
+    word-break: normal;
+}
+
+    .app-page .navbar-brand::before {
+        content: "";
+        width: 38px;
+        height: 38px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23b9e05b'/%3E%3Cpath d='M13 22a11 11 0 0 1 19-6M35 26a11 11 0 0 1-19 6M32 9v7h-7M16 39v-7h7' stroke='%231d1250' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%231d1250'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+
+.app-page .navbar .navbar-nav {
+    gap: .25rem;
+    margin-left: .5rem;
+}
+
+.app-page .navbar .nav-link {
+    color: rgba(255,255,255,.92);
+    font-weight: 600;
+    border-radius: 999px;
+    padding: .6rem 1.1rem;
+}
+
+    .app-page .navbar .nav-link:hover {
+        background: rgba(255,255,255,.1);
+        color: #fff;
+    }
+
+    .app-page .navbar .nav-link.active {
+        background: var(--violet);
+        color: #fff;
+    }
+
+.app-page .navbar .btn {
+    border-radius: 999px;
+    font-weight: 800;
+    padding: .5rem 1.25rem;
+    border-width: 2px;
+}
+
+.app-page .navbar .btn-outline-light {
+    color: #fff;
+    border-color: rgba(255,255,255,.85);
+}
+
+    .app-page .navbar .btn-outline-light:hover {
+        background: #fff;
+        color: var(--ink);
+    }
+
+.app-page .navbar .btn-light {
+    background: #fff;
+    color: var(--ink);
+    border-color: #fff;
+}
+
+.app-page .navbar .badge.text-bg-light {
+    background: var(--soft) !important;
+    color: var(--ink) !important;
+    border-radius: 999px;
+    padding: .55em 1em;
+    font-weight: 800;
+    font-size: .8rem;
+}
+
+/* ---------- PAGE TEXT ---------- */
+.app-page main {
+    padding-top: 2.5rem !important;
+}
+
+.app-page h2 {
+    color: #fff;
+    font-weight: 800;
+    font-size: 2.3rem;
+    letter-spacing: -.01em;
+}
+
+.app-page .page-sub {
+    color: var(--soft);
+    margin-bottom: 1.5rem;
+}
+
+.app-page .text-muted {
+    color: var(--soft) !important;
+}
+
+.app-page .card .text-muted,
+.app-page .table-card .text-muted,
+.app-page .table .text-muted,
+.app-page .stat-card .text-muted {
+    color: var(--muted) !important;
+}
+
+.app-page a {
+    color: var(--violet);
+}
+
+    .app-page a.back-link {
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-block;
+        margin-bottom: 1rem;
+    }
+
+        .app-page a.back-link:hover {
+            text-decoration: underline;
+        }
+
+.app-page footer {
+    color: var(--soft) !important;
+    padding: 2.5rem 0 !important;
+}
+
+/* ---------- CARDS ---------- */
+.app-page .card {
+    border: 0;
+    border-radius: 24px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 18px 40px rgba(20, 0, 60, .35);
+}
+
+.app-page .card-body {
+    padding: 1.9rem;
+}
+
+.app-page .auth-card .card-body {
+    padding: 2rem;
+}
+
+.app-page .auth-card h3 {
+    font-weight: 800;
+    font-size: 1.6rem;
+    color: var(--ink);
+}
+
+.app-page .auth-card hr {
+    border-color: #ebe7fa;
+    opacity: 1;
+    margin: 1.25rem 0;
+}
+
+.app-page .card-title, .app-page .card h5 {
+    font-weight: 800;
+    color: var(--ink);
+}
+
+/* ---------- FORMS ---------- */
+.app-page .form-label {
+    font-weight: 700;
+    font-size: .92rem;
+    color: var(--ink);
+    margin-bottom: .4rem;
+}
+
+.app-page .form-control,
+.app-page .form-select {
+    border: 2px solid var(--field);
+    border-radius: 14px;
+    padding: .72rem 1rem;
+    color: var(--ink);
+    background-color: #fff;
+    font-size: 1rem;
+}
+
+.app-page .form-select {
+    padding-right: 2.5rem;
+}
+
+    .app-page .form-control:focus,
+    .app-page .form-select:focus {
+        border-color: var(--violet);
+        box-shadow: 0 0 0 .2rem rgba(85, 38, 201, .15);
+    }
+
+.app-page .form-select-sm {
+    padding: .55rem 2.2rem .55rem .9rem;
+    font-size: .95rem;
+}
+
+.app-page textarea.form-control {
+    min-height: 110px;
+}
+
+.app-page input[type=file].form-control {
+    padding: .5rem .75rem;
+}
+
+/* ---------- BUTTONS ---------- */
+.app-page .btn {
+    border-radius: 999px;
+    font-weight: 800;
+    padding: .7rem 1.5rem;
+    border-width: 2px;
+}
+
+.app-page .btn-sm {
+    padding: .5rem 1.15rem;
+    font-size: .95rem;
+}
+
+.app-page .btn-brand {
+    background: var(--lime);
+    border-color: var(--lime);
+    color: var(--ink);
+}
+
+    .app-page .btn-brand:hover, .app-page .btn-brand:focus {
+        background: #a9d144;
+        border-color: #a9d144;
+        color: var(--ink);
+    }
+
+    .app-page .btn-brand:disabled {
+        opacity: .6;
+    }
+
+.app-page .btn-outline-secondary,
+.app-page .btn-outline-primary {
+    color: var(--violet);
+    border-color: var(--violet);
+    background: transparent;
+}
+
+    .app-page .btn-outline-secondary:hover,
+    .app-page .btn-outline-primary:hover {
+        background: var(--violet);
+        border-color: var(--violet);
+        color: #fff;
+    }
+
+.app-page .btn-outline-danger {
+    color: #b3241b;
+    border-color: #b3241b;
+}
+
+    .app-page .btn-outline-danger:hover {
+        background: #b3241b;
+        border-color: #b3241b;
+        color: #fff;
+    }
+
+.app-page .btn:focus-visible {
+    box-shadow: 0 0 0 .2rem rgba(185, 224, 91, .5);
+}
+
+/* ---------- ALERTS ---------- */
+.app-page .alert {
+    border: 0;
+    border-radius: 16px;
+    font-weight: 600;
+}
+
+.app-page .alert-success {
+    background: #e6f5bd;
+    color: #2d4a00;
+}
+
+.app-page .alert-info {
+    background: var(--soft);
+    color: var(--ink);
+}
+
+.app-page .alert-danger {
+    background: #ffd3d0;
+    color: #7a0f0f;
+}
+
+/* ---------- STATUS PILLS ---------- */
+.app-page .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: .3rem .85rem;
+    font-size: .82rem;
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.app-page .pill-open, .app-page .pill-present, .app-page .pill-officer {
+    background: #dff3a8;
+    color: #2d4a00;
+}
+
+.app-page .pill-done, .app-page .pill-none, .app-page .pill-member {
+    background: var(--soft);
+    color: #3a2a8f;
+}
+
+.app-page .pill-closed, .app-page .pill-pending, .app-page .pill-developer {
+    background: #ffe29a;
+    color: #5c3d00;
+}
+
+.app-page .pill-absent {
+    background: #ffd3d0;
+    color: #7a0f0f;
+}
+
+/* ---------- TABLES ---------- */
+.app-page .table-card {
+    background: #fff;
+    border-radius: 24px;
+    box-shadow: 0 18px 40px rgba(20, 0, 60, .35);
+    padding: .5rem 1rem;
+    overflow-x: auto;
+}
+
+    .app-page .table-card .table {
+        margin: 0;
+        --bs-table-bg: transparent;
+        --bs-table-color: var(--ink);
+    }
+
+.app-page .table > :not(caption) > * > * {
+    padding: 1rem 1.1rem;
+    border-bottom: 1px solid #f0edfb;
+    color: var(--ink);
+}
+
+.app-page .table thead th {
+    font-size: .78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    border-bottom: 2px solid var(--soft);
+}
+
+.app-page .table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.app-page .card .table {
+    margin-bottom: 0;
+    --bs-table-bg: transparent;
+}
+
+/* ---------- EVENT CARDS ---------- */
+.app-page .event-card .event-meta {
+    color: var(--muted);
+    font-size: .95rem;
+    margin-bottom: .15rem;
+}
+
+.app-page .event-card .event-desc {
+    margin: .9rem 0 1.1rem;
+}
+
+.app-page .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1.6rem;
+    align-items: baseline;
+    font-size: .95rem;
+}
+
+    .app-page .slots strong {
+        font-size: 1.25rem;
+        font-weight: 800;
+        margin-left: .25rem;
+    }
+
+.app-page .event-card .card-footer {
+    background: transparent;
+    border: 0;
+    padding: 0 1.9rem 1.9rem;
+}
+
+.app-page .join-form {
+    display: flex;
+    gap: .5rem;
+}
+
+    .app-page .join-form .form-select {
+        width: auto;
+        min-width: 150px;
+    }
+
+/* ---------- STAT CARDS ---------- */
+.app-page .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+}
+
+.app-page .stat-card {
+    background: #fff;
+    border-radius: 22px;
+    padding: 1.1rem 1.4rem;
+    box-shadow: 0 12px 30px rgba(20, 0, 60, .3);
+}
+
+    .app-page .stat-card .label {
+        color: var(--muted);
+        font-size: .95rem;
+    }
+
+    .app-page .stat-card .num {
+        font-size: 2.2rem;
+        font-weight: 800;
+        line-height: 1.15;
+    }
+
+.app-page .stat-grid.soft .stat-card {
+    background: #f3f0ff;
+    box-shadow: none;
+    border-radius: 18px;
+}
+
+.app-page .stat-grid.soft {
+    margin: 1.5rem 0 1.25rem;
+}
+
+    .app-page .stat-grid.soft .stat-card .num {
+        font-size: 2rem;
+    }
+
+.app-page .narrow-card {
+    max-width: 860px;
+}
+
+.app-page .event-actions {
+    border-top: 2px solid #eeeafa;
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+/* ---------- RATE BAR ---------- */
+.app-page .rate {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+}
+
+    .app-page .rate .bar {
+        flex: 1;
+        height: 12px;
+        background: var(--soft);
+        border-radius: 999px;
+        overflow: hidden;
+        min-width: 90px;
+    }
+
+        .app-page .rate .bar span {
+            display: block;
+            height: 100%;
+            background: var(--violet);
+            border-radius: 999px;
+        }
+
+    .app-page .rate strong {
+        min-width: 3.6rem;
+        text-align: right;
+        font-weight: 800;
+    }
+
+.app-page a.name-link {
+    font-weight: 800;
+    text-decoration: underline;
+}
+
+/* ---------- ATTENDANCE ---------- */
+.app-page .id-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 160px;
+    border: 2px dashed #c9bdf0;
+    border-radius: 16px;
+    background: #f3f0ff;
+    color: var(--muted);
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+    .app-page .id-preview img {
+        max-width: 100%;
+        max-height: 260px;
+    }
+
+/* ---------- OTP BOXES ---------- */
+.app-page .otp-row {
+    display: flex;
+    justify-content: center;
+    gap: .6rem;
+    margin-bottom: 1.25rem;
+}
+
+.app-page .otp-box {
+    width: 54px;
+    height: 62px;
+    text-align: center;
+    font-size: 1.6rem;
+    font-weight: 800;
+    padding: 0;
+}
+
+/* ---------- DATABASE ---------- */
+.app-page .db-list {
+    padding: 1rem;
+}
+
+    .app-page .db-list .list-group {
+        gap: .15rem;
+    }
+
+.app-page .list-group-label {
+    font-size: .78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    padding: .35rem 1rem .6rem;
+}
+
+.app-page .db-list .list-group-item {
+    border: 0;
+    border-radius: 14px !important;
+    font-weight: 700;
+    color: var(--ink);
+    padding: .7rem 1rem;
+    background: transparent;
+}
+
+    .app-page .db-list .list-group-item:hover {
+        background: #f3f0ff;
+    }
+
+    .app-page .db-list .list-group-item.active {
+        background: var(--violet);
+        color: #fff;
+    }
+
+/* ---------- AUTH LINKS ---------- */
+.app-page .auth-card a.strong-link {
+    font-weight: 800;
+    text-decoration: underline;
+}
+
+
+/* replace the template blue focus ring on themed pages */
+.app-page .btn:focus,
+.app-page .btn:active:focus {
+    box-shadow: 0 0 0 .2rem rgba(185, 224, 91, .5);
+}
+
+.app-page .auth-card strong {
+    color: var(--ink);
 }

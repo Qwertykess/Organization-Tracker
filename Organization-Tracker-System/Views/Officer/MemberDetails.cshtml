@@ -2,25 +2,37 @@
 @{
     ViewData["Title"] = Model.fullName;
 }
-<a asp-action="Members" class="small">&larr; Back to members</a>
-<h2 class="mt-2">@Model.fullName</h2>
-<p class="text-muted">@Model.emailAddress &middot; @Model.Attended of @Model.Joined events attended (@Model.Rate%)</p>
-<table class="table bg-white shadow-sm align-middle">
-    <thead class="table-light"><tr><th>Event</th><th>Date</th><th>Role</th><th>Contribution</th><th>Attendance</th></tr></thead>
-    <tbody>
-        @foreach (var h in Model.History)
-        {
-            <tr>
-                <td>@h.eventName</td>
-                <td>@h.eventDate.ToString("MMM dd, yyyy")</td>
-                <td>@h.joinType</td>
-                <td>@(h.joinType == JoinType.Volunteer && h.contributions.Any() ? string.Join(", ", h.contributions) : "-")</td>
-                <td>@h.attendanceStatus.ToString().Replace("_", " ")</td>
-            </tr>
-        }
-        @if (!Model.History.Any())
-        {
-            <tr><td colspan="5" class="text-muted">No history yet.</td></tr>
-        }
-    </tbody>
-</table>
+<a asp-action="Members" class="back-link">&larr; Back to members</a>
+<h2 class="mb-1">@Model.fullName</h2>
+<p class="page-sub mb-0">@Model.emailAddress</p>
+
+<div class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <div class="stat-card"><div class="label">Events joined</div><div class="num">@Model.Joined</div></div>
+    <div class="stat-card"><div class="label">Events attended</div><div class="num">@Model.Attended</div></div>
+    <div class="stat-card"><div class="label">Attendance rate</div><div class="num">@Model.Rate%</div></div>
+</div>
+
+<div class="table-card">
+    <table class="table align-middle">
+        <thead><tr><th>Event</th><th>Date</th><th>Role</th><th>Contribution</th><th>Attendance</th></tr></thead>
+        <tbody>
+            @foreach (var h in Model.History)
+            {
+                var pill = h.attendanceStatus == AttendanceStatus.Present ? "pill-present"
+                         : h.attendanceStatus == AttendanceStatus.Absent ? "pill-absent" : "pill-none";
+                var label = h.attendanceStatus == AttendanceStatus.Not_Yet_Recorded ? "Not yet recorded" : h.attendanceStatus.ToString().Replace("_", " ");
+                <tr>
+                    <td>@h.eventName</td>
+                    <td>@h.eventDate.ToString("MMM dd, yyyy")</td>
+                    <td>@h.joinType</td>
+                    <td>@(h.joinType == JoinType.Volunteer && h.contributions.Any() ? string.Join(", ", h.contributions) : "-")</td>
+                    <td><span class="pill @pill">@label</span></td>
+                </tr>
+            }
+            @if (!Model.History.Any())
+            {
+                <tr><td colspan="5" class="text-muted">No history yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>

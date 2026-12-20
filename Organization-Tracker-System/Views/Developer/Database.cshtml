@@ -3,22 +3,25 @@
     ViewData["Title"] = "Database";
     string current = ViewBag.Table;
 }
-<h2 class="mb-3">Database Management</h2>
-<div class="row g-3">
-    <div class="col-md-4">
-        <div class="list-group shadow-sm">
-            <div class="list-group-item active">Tables</div>
-            @foreach (var t in Model.Keys)
-            {
-                <a asp-action="Database" asp-route-table="@t" class="list-group-item list-group-item-action @(t == current ? "fw-bold" : "")">@t</a>
-            }
+<h2 class="mb-1">Database Management</h2>
+<p class="page-sub">Browse the tables and their columns.</p>
+<div class="row g-4 align-items-start">
+    <div class="col-md-4 col-lg-3">
+        <div class="card db-list">
+            <div class="list-group-label">Tables</div>
+            <div class="list-group">
+                @foreach (var t in Model.Keys)
+                {
+                    <a asp-action="Database" asp-route-table="@t" class="list-group-item list-group-item-action @(t == current ? "active" : "")">@t</a>
+                }
+            </div>
         </div>
     </div>
-    <div class="col-md-8">
-        <div class="card shadow-sm">
+    <div class="col-md-8 col-lg-9">
+        <div class="card">
             <div class="card-body">
-                <h5>Schema: @current</h5>
-                <table class="table table-sm">
+                <h5 class="mb-3">Schema: @current</h5>
+                <table class="table align-middle">
                     <thead><tr><th>Column</th><th>Type</th><th>Key</th></tr></thead>
                     <tbody>
                         @foreach (var c in Model[current])
@@ -27,8 +30,10 @@
                         }
                     </tbody>
                 </table>
-                <button class="btn btn-sm btn-outline-primary">Edit rows</button>
-                <button class="btn btn-sm btn-outline-secondary">Edit schema</button>
+                <div class="d-flex gap-2 mt-2">
+                    <button class="btn btn-sm btn-outline-primary">Edit rows</button>
+                    <button class="btn btn-sm btn-outline-primary">Edit schema</button>
+                </div>
             </div>
         </div>
     </div>

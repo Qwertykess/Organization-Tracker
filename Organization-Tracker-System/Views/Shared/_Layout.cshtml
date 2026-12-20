@@ -1,5 +1,9 @@
 ﻿@{
     var role = Context.Request.Cookies["role"] ?? "none";
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string Active(string c, params string[] actions) => ctrl == c && actions.Contains(act) ? "active" : "";
+    var bodyClass = string.IsNullOrEmpty(ViewData["BodyClass"] as string) ? "app-page" : (string)ViewData["BodyClass"]!;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -9,10 +13,11 @@
     <title>@ViewData["Title"] - Org Tracker</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
     <link href="~/css/site.css" rel="stylesheet" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="@ViewData["BodyClass"]">
+<body class="@bodyClass">
     <nav class="navbar navbar-expand-lg navbar-dark bg-brand">
         <div class="container">
             <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">OrgSync</a>
@@ -21,25 +26,25 @@
                 <ul class="navbar-nav me-auto">
                     @if (role == "guest" || role == "member")
                     {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Events" asp-action="Index">Events</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Events", "Index", "Details")" asp-controller="Events" asp-action="Index">Events</a></li>
                     }
                     @if (role == "member")
                     {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Member" asp-action="History">My History</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Member", "History")" asp-controller="Member" asp-action="History">My History</a></li>
                     }
                     @if (role == "officer")
                     {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Events">Manage Events</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Attendance">Attendance</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Members">Members</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Pending">Pending Accounts</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Roles">Roles</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Events", "EventForm")" asp-controller="Officer" asp-action="Events">Manage Events</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Attendance")" asp-controller="Officer" asp-action="Attendance">Attendance</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Members", "MemberDetails")" asp-controller="Officer" asp-action="Members">Members</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Pending")" asp-controller="Officer" asp-action="Pending">Pending Accounts</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Roles")" asp-controller="Officer" asp-action="Roles">Roles</a></li>
                     }
                     @if (role == "developer")
                     {
-                        <li class="nav-item"><a class="nav-link" asp-controller="Officer" asp-action="Pending">Pending Accounts</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Developer" asp-action="Roles">Roles</a></li>
-                        <li class="nav-item"><a class="nav-link" asp-controller="Developer" asp-action="Database">Database</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Officer", "Pending")" asp-controller="Officer" asp-action="Pending">Pending Accounts</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Developer", "Roles")" asp-controller="Developer" asp-action="Roles">Roles</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Developer", "Database")" asp-controller="Developer" asp-action="Database">Database</a></li>
                     }
                 </ul>
                 <div class="d-flex align-items-center gap-2">

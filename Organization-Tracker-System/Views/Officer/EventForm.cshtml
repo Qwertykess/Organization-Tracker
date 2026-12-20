@@ -2,8 +2,9 @@
 @{
     ViewData["Title"] = string.IsNullOrEmpty(Model.eventID) ? "Add Event" : "Edit Event";
 }
-<h2 class="mb-3">@ViewData["Title"]</h2>
-<form asp-action="EventForm" method="post" class="card shadow-sm p-4" style="max-width:640px">
+<h2 class="mb-1">@ViewData["Title"]</h2>
+<p class="page-sub">Fill in the details, then save.</p>
+<form asp-action="EventForm" method="post" class="card p-4" style="max-width:660px">
     <input type="hidden" asp-for="eventID" />
     <div class="mb-3"><label class="form-label">Event name</label><input asp-for="eventName" class="form-control" required /></div>
     <div class="mb-3"><label class="form-label">Description</label><textarea asp-for="eventDescription" class="form-control" rows="3"></textarea></div>

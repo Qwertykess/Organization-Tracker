@@ -2,69 +2,66 @@
 @{
     ViewData["Title"] = Model.eventName;
     var role = Context.Request.Cookies["role"] ?? "none";
-    var hosts = ViewBag.Hosts as List<string> ?? new List<string>();
+    var hosts = Model.hosts.Select(h => h.hostName).ToList();
     bool open = Model.eventStatus == EventStatus.Open;
-    bool canParticipate = open && Model.participantSlots > 0;
-    bool canVolunteer = open && Model.volunteerSlots > 0;
-    var statusClass = Model.eventStatus == EventStatus.Open ? "bg-success"
-                    : Model.eventStatus == EventStatus.Closed ? "bg-warning text-dark"
-                    : "bg-secondary";
+    bool canParticipate = open && Model.ParticipantsLeft > 0;
+    bool canVolunteer = open && Model.VolunteersLeft > 0;
+    var pill = Model.eventStatus == EventStatus.Open ? "pill-open"
+             : Model.eventStatus == EventStatus.Closed ? "pill-closed"
+             : "pill-done";
 }
-<a asp-action="Index" class="small">&larr; Back to events</a>
-<div class="card shadow-sm mt-2">
+<a asp-action="Index" class="back-link">&larr; Back to events</a>
+<div class="card narrow-card">
     <div class="card-body">
-        <div class="d-flex justify-content-between align-items-start">
-            <h2 class="mb-1">@Model.eventName</h2>
-            <span class="badge @statusClass">@Model.eventStatus</span>
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <h2 class="mb-1" style="color:var(--ink);font-size:2.2rem">@Model.eventName</h2>
+            <span class="pill @pill">@Model.eventStatus</span>
         </div>
-        <p class="text-muted">
-            <i class="bi bi-calendar3"></i> @Model.eventDate.ToString("dddd, MMM dd, yyyy") &nbsp;
-            <i class="bi bi-clock"></i> @Model.startTime.ToString("h:mm tt") - @Model.endTime.ToString("h:mm tt")
+        <p class="event-meta fs-6 mb-1">
+            @Model.eventDate.ToString("dddd, MMM dd, yyyy") &nbsp;&middot;&nbsp; @Model.startTime.ToString("h:mm tt") - @Model.endTime.ToString("h:mm tt")
         </p>
-        <p class="text-muted small">
-            Hosted by @(hosts.Any() ? string.Join(", ", hosts) : "TBA")
-        </p>
-        <p>@(string.IsNullOrWhiteSpace(Model.eventDescription) ? "No description provided." : Model.eventDescription)</p>
+        <p class="event-meta small mb-3">Hosted by @(hosts.Any() ? string.Join(", ", hosts) : "TBA")</p>
+        <p class="fs-6 mb-0">@(string.IsNullOrWhiteSpace(Model.eventDescription) ? "No description provided." : Model.eventDescription)</p>
 
-        <p class="small mb-0">
-            Participant slots left: <strong>@Model.participantSlots</strong> &middot;
-            Volunteer slots left: <strong>@Model.volunteerSlots</strong>
-        </p>
-    </div>
+        <div class="stat-grid soft">
+            <div class="stat-card"><div class="label">Participant slots left</div><div class="num">@Model.ParticipantsLeft</div></div>
+            <div class="stat-card"><div class="label">Volunteer slots left</div><div class="num">@Model.VolunteersLeft</div></div>
+        </div>
 
-    <div class="card-footer bg-white border-0 d-flex gap-2">
-        @if (role == "guest")
+        @if (role == "guest" || role == "member")
         {
-            if (canParticipate)
-            {
-                <form asp-action="Join" method="post">
-                    <input type="hidden" name="id" value="@Model.eventID" />
-                    <input type="hidden" name="joinAs" value="Participant" />
-                    <button class="btn btn-brand btn-sm">Join as Participant</button>
-                </form>
-            }
-            else
-            {
-                <span class="text-muted small align-self-center">Registration closed</span>
-            }
-        }
-        else if (role == "member")
-        {
-            if (canParticipate || canVolunteer)
-            {
-                <form asp-action="Join" method="post" class="d-flex gap-1">
-                    <input type="hidden" name="id" value="@Model.eventID" />
-                    <select name="joinAs" class="form-select form-select-sm">
-                        <option value="Participant" disabled="@(!canParticipate)">Participant</option>
-                        <option value="Volunteer" disabled="@(!canVolunteer)">Volunteer</option>
-                    </select>
-                    <button class="btn btn-brand btn-sm">Join</button>
-                </form>
-            }
-            else
-            {
-                <span class="text-muted small align-self-center">Registration closed</span>
-            }
+            <div class="event-actions">
+                @if (role == "guest")
+                {
+                    if (canParticipate)
+                    {
+                        <form asp-action="Join" method="post">
+                            <input type="hidden" name="id" value="@Model.eventID" />
+                            <input type="hidden" name="joinAs" value="Participant" />
+                            <button class="btn btn-brand">Join as Participant</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Registration closed</span>
+                    }
+                }
+                else if (canParticipate || canVolunteer)
+                {
+                    <form asp-action="Join" method="post" class="join-form">
+                        <input type="hidden" name="id" value="@Model.eventID" />
+                        <select name="joinAs" class="form-select">
+                            <option value="Participant" disabled="@(!canParticipate)">Participant</option>
+                            <option value="Volunteer" disabled="@(!canVolunteer)">Volunteer</option>
+                        </select>
+                        <button class="btn btn-brand">Join this event</button>
+                    </form>
+                }
+                else
+                {
+                    <span class="text-muted">Registration closed</span>
+                }
+            </div>
         }
     </div>
 </div>

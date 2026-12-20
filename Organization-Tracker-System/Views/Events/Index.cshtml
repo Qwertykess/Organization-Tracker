@@ -4,47 +4,52 @@
     var role = Context.Request.Cookies["role"] ?? "none";
     var hostsByEvent = ViewBag.HostsByEventId as Dictionary<string, List<string>> ?? new Dictionary<string, List<string>>();
 }
-<h2 class="mb-3">Upcoming Events</h2>
-<div class="row g-3">
-        
+<h2 class="mb-1">Upcoming Events</h2>
+<p class="page-sub">Join as a participant or volunteer.</p>
+<div class="row g-4">
+
     @foreach (var e in Model)
     {
         bool open = e.eventStatus == EventStatus.Open;
-        bool canParticipate = open && e.participantSlots > 0;
-        bool canVolunteer = open && e.volunteerSlots > 0;
+        bool canParticipate = open && e.ParticipantsLeft > 0;
+        bool canVolunteer = open && e.VolunteersLeft > 0;
         var hosts = hostsByEvent.TryGetValue(e.eventID, out var list) ? list : new List<string>();
-        <div class="col-md-6 col-lg-4">
-            <div class="card h-100">
+        var pill = e.eventStatus == EventStatus.Open ? "pill-open" : e.eventStatus == EventStatus.Closed ? "pill-closed" : "pill-done";
+        <div class="col-lg-6">
+            <div class="card event-card h-100">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <h5 class="card-title">@e.eventName</h5>
-                        <span class="badge @(e.eventStatus == EventStatus.Open ? "bg-success" : e.eventStatus == EventStatus.Closed ? "bg-warning text-dark" : "bg-secondary")">@e.eventStatus</span>
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <h5 class="card-title fs-4">@e.eventName</h5>
+                        <span class="pill @pill">@e.eventStatus</span>
                     </div>
-                    <p class="text-muted small mb-1">@e.eventDate.ToString("MMM dd, yyyy") &middot; @e.startTime.ToString("h:mm tt") - @e.endTime.ToString("h:mm tt")</p>
-                    <p class="text-muted small mb-1">Hosted by @string.Join(", ", hosts)</p>
-                    <p class="card-text">@e.eventDescription</p>
-                    <p class="small mb-0">Participant slots left: <strong>@e.participantSlots</strong> &middot; Volunteer slots left: <strong>@e.volunteerSlots</strong></p>
+                    <p class="event-meta">@e.eventDate.ToString("MMM dd, yyyy") &middot; @e.startTime.ToString("h:mm tt") - @e.endTime.ToString("h:mm tt")</p>
+                    <p class="event-meta mb-0">Hosted by @string.Join(", ", hosts)</p>
+                    <p class="event-desc">@e.eventDescription</p>
+                    <div class="slots">
+                        <span>Participant slots left <strong>@e.ParticipantsLeft</strong></span>
+                        <span>Volunteer slots left <strong>@e.VolunteersLeft</strong></span>
+                    </div>
                 </div>
-                <div class="card-footer bg-white border-0 d-flex gap-2">
-                    <a class="btn btn-outline-secondary btn-sm" asp-action="Details" asp-route-id="@e.eventID">Details</a>
+                <div class="card-footer d-flex flex-wrap align-items-center gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@e.eventID">Details</a>
                     @if (role == "guest")
                     {
                         @* guests can only join as participants *@
                         if (canParticipate)
                         {
-                            <form asp-action="Join" method="post"><input type="hidden" name="id" value="@e.eventID" /><input type="hidden" name="joinAs" value="Participant" /><button class="btn btn-brand btn-sm">Join as Participant</button></form>
+                            <form asp-action="Join" method="post"><input type="hidden" name="id" value="@e.eventID" /><input type="hidden" name="joinAs" value="Participant" /><button class="btn btn-sm btn-brand">Join as Participant</button></form>
                             @*Ask for email and full name after clicking this*@
                         }
                         else
                         {
-                            <span class="text-muted small align-self-center">Registration closed</span>
+                            <span class="text-muted">Registration closed</span>
                         }
                     }
                     else if (role == "member")
                     {
                         if (canParticipate || canVolunteer)
                         {
-                            <form asp-action="Join" method="post" class="d-flex gap-1">
+                            <form asp-action="Join" method="post" class="join-form">
                                 <input type="hidden" name="id" value="@e.eventID" />
                                 <select name="joinAs" class="form-select form-select-sm">
                                     <option value="Participant" disabled="@(!canParticipate)">Participant</option>
@@ -55,8 +60,12 @@
                         }
                         else
                         {
-                            <span class="text-muted small align-self-center">Registration closed</span>
+                            <span class="text-muted">Registration closed</span>
                         }
+                    }
+                    else if (!open)
+                    {
+                        <span class="text-muted">Registration closed</span>
                     }
                 </div>
             </div>

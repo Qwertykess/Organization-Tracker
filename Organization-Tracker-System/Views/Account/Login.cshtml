@@ -2,20 +2,17 @@
     ViewData["Title"] = "Login";
 }
 <div class="row justify-content-center">
-    <div class="col-md-5">
-        @if (TempData["Msg"] != null)
-        {
-            <div class="alert alert-info">@TempData["Msg"]</div>
-        }
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
-                <h3 class="mb-3">Login</h3>
+    <div class="col-md-7 col-lg-5">
+        <div class="card auth-card">
+            <div class="card-body">
+                <h3 class="mb-1">Welcome back</h3>
+                <p class="text-muted mb-4">Log in to see events and your history.</p>
                 <form asp-action="Login" method="post">
                     <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" placeholder="you@email.com" required /></div>
                     <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
                     @* demo only: remove if login reads the role from the database *@
                     <div class="mb-3">
-                        <label class="form-label small text-muted">Demo role (temporary)</label>
+                        <label class="form-label">Demo role (temporary)</label>
                         <select name="role" class="form-select">
                             <option value="member">Member</option>
                             <option value="officer">Officer</option>
@@ -26,7 +23,7 @@
                 </form>
                 <hr />
                 <form asp-action="GuestLogin" method="post"><button class="btn btn-outline-secondary w-100">Guest Login</button></form>
-                <p class="text-center small mt-3 mb-0">No account? <a asp-action="Register">Register</a></p>
+                <p class="text-center small mt-3 mb-0">No account? <a class="strong-link" asp-action="Register">Register</a></p>
             </div>
         </div>
     </div>

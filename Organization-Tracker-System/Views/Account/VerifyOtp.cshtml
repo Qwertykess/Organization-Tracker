@@ -2,18 +2,58 @@
     ViewData["Title"] = "Verify Email";
 }
 <div class="row justify-content-center">
-    <div class="col-md-4">
-        <div class="card shadow-sm">
-            <div class="card-body p-4 text-center">
-                <h3>Verify your email</h3>
-                <p class="text-muted">Enter the 6-digit code sent to <strong>@ViewBag.Email</strong></p>
-                <form asp-action="VerifyOtp" method="post">
+    <div class="col-md-8 col-lg-5">
+        <div class="card auth-card">
+            <div class="card-body text-center">
+                <h3 class="mb-2">Verify your email</h3>
+                <p class="text-muted mb-4">Enter the 6-digit code sent to<br /><strong>@ViewBag.Email</strong></p>
+                <form asp-action="VerifyOtp" method="post" id="otpForm">
                     <input type="hidden" name="email" value="@ViewBag.Email" />
-                    <input name="otp" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" class="form-control form-control-lg text-center mb-3 otp" placeholder="------" required />
+                    <input type="hidden" name="otp" id="otpValue" />
+                    <div class="otp-row">
+                        @for (int i = 0; i < 6; i++)
+                        {
+                            <input class="form-control otp-box" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="@(i == 0 ? "one-time-code" : "off")" aria-label="Digit @(i + 1)" />
+                        }
+                    </div>
                     <button class="btn btn-brand w-100">Verify</button>
                 </form>
-                <a class="small d-block mt-3" href="#">Resend code</a>
+                <a class="strong-link d-block mt-3 small fw-bold" href="#">Resend code</a>
             </div>
         </div>
     </div>
 </div>
+@section Scripts {
+    <script>
+        const boxes = [...document.querySelectorAll('.otp-box')];
+        const hidden = document.getElementById('otpValue');
+        const sync = () => hidden.value = boxes.map(b => b.value).join('');
+
+        boxes.forEach((box, i) => {
+            box.addEventListener('input', () => {
+                box.value = box.value.replace(/\D/g, '').slice(-1);
+                if (box.value && boxes[i + 1]) boxes[i + 1].focus();
+                sync();
+            });
+            box.addEventListener('keydown', e => {
+                if (e.key === 'Backspace' && !box.value && boxes[i - 1]) boxes[i - 1].focus();
+                if (e.key === 'ArrowLeft' && boxes[i - 1]) boxes[i - 1].focus();
+                if (e.key === 'ArrowRight' && boxes[i + 1]) boxes[i + 1].focus();
+            });
+            box.addEventListener('paste', e => {
+                const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+                if (!digits) return;
+                e.preventDefault();
+                digits.split('').forEach((d, k) => boxes[k].value = d);
+                boxes[Math.min(digits.length, 5)].focus();
+                sync();
+            });
+        });
+
+        document.getElementById('otpForm').addEventListener('submit', e => {
+            sync();
+            if (hidden.value.length !== 6) { e.preventDefault(); (boxes.find(b => !b.value) || boxes[0]).focus(); }
+        });
+        boxes[0].focus();
+    </script>
+}
