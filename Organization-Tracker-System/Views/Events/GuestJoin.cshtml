@@ -1,0 +1,24 @@
+﻿@{
+    ViewData["Title"] = "Join as a guest";
+}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="mb-1">Join as a guest</h3>
+                <p class="text-muted">@ViewBag.EventName</p>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+                <form asp-action="GuestJoin" method="post">
+                    <input type="hidden" name="id" value="@ViewBag.EventID" />
+                    <div class="mb-3"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
+                    <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" required /></div>
+                    <p class="small text-muted">Use your full name as it appears on your ID. Officers will match it when recording attendance.</p>
+                    <button class="btn btn-primary w-100">Join as Participant</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

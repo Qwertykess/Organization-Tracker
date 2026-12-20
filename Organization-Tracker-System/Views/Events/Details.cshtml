@@ -1,7 +1,9 @@
 @model Organization_Tracker_System.Models.EventModel
 @{
     ViewData["Title"] = Model.eventName;
-    var role = Context.Request.Cookies["role"] ?? "none";
+    var role = User.Identity?.IsAuthenticated == true
+        ? (User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "none").ToLower()
+        : "none";
     var hosts = Model.hosts.Select(h => h.hostName).ToList();
     bool open = Model.eventStatus == EventStatus.Open;
     bool canParticipate = open && Model.ParticipantsLeft > 0;

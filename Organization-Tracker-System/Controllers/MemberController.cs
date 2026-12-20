@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Data;
 using Organization_Tracker_System.Models;
@@ -5,12 +6,12 @@ using Organization_Tracker_System.ViewModels;
 
 namespace Organization_Tracker_System.Controllers;
 
+[Authorize(Roles = "Member")]
 public class MemberController(SystemDbContext db) : Controller
 {
     public IActionResult History()
     {
-        // Temp until real login
-        var userId = User.Identity?.Name ?? "U002";
+        var userId = User.Identity?.Name ?? "";
 
         var history = new List<HistoryRow>();
 

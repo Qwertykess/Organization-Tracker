@@ -3,10 +3,12 @@ using Organization_Tracker_System.Data;
 using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Organization_Tracker_System.Controllers;
 
+[Authorize(Roles = "Officer,Developer")]
 public class OfficerController(SystemDbContext db) : Controller
 {
     public IActionResult Events()
@@ -50,7 +52,7 @@ public class OfficerController(SystemDbContext db) : Controller
             // ADD
             ev = new EventModel();
             ev.eventID = NextEventId();
-            ev.createdBy = "U010";   // TEMPORARY: officer's User_ID until login is added (step 7)
+            ev.createdBy = User.Identity?.Name ?? "";
             db.Events.Add(ev);
         }
         else
@@ -165,7 +167,7 @@ public class OfficerController(SystemDbContext db) : Controller
 
         attendance.attendanceStatus = status;
         attendance.officerNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-        attendance.recordedBy = "U010";   // TEMPORARY: officer's User_ID until login is added (step 7)
+        attendance.recordedBy = User.Identity?.Name;
         attendance.dateRecorded = DateOnly.FromDateTime(DateTime.Today);
 
         db.SaveChanges();
@@ -314,7 +316,7 @@ public class OfficerController(SystemDbContext db) : Controller
 
         account.accountStatus = AccountStatus.Accepted;
         account.dateAccepted = DateOnly.FromDateTime(DateTime.Today);
-        account.acceptedBy = "U010";   // TEMPORARY: officer's User_ID until login is added (step 7)
+        account.acceptedBy = User.Identity?.Name;
 
         db.SaveChanges();
 
@@ -346,7 +348,7 @@ public class OfficerController(SystemDbContext db) : Controller
         }
 
         ViewBag.IsDev = false;
-        ViewBag.CurrentUserId = "U020";   // TEMPORARY until login is added (step 7)
+        ViewBag.CurrentUserId = User.Identity?.Name;
         return View("~/Views/Shared/Roles.cshtml", accountList);
     }
 
@@ -355,6 +357,12 @@ public class OfficerController(SystemDbContext db) : Controller
     {
         var user = db.Users.Find(id);
         if (user == null) return NotFound();
+
+        // officers only handle members; officers and developers are changed on the developer page
+        if (user.accountRole != AccountRoles.Member || role != AccountRoles.Member)
+        {
+            return Forbid();
+        }
 
         user.accountRole = role;
         db.SaveChanges();

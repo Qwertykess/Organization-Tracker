@@ -16,7 +16,7 @@
                 <td>@a.emailAddress</td>
                 <td><span class="badge bg-secondary">@a.accountRole</span></td>
                 <td>
-                    @* MOCK: later compare a.userID with the logged-in user's id (anyone can still login)*@
+                    @* Login now works properly per email and user *@
                     @if (isDev && a.userID == (string?)ViewBag.CurrentUserId)
                     {
                         <span class="text-muted small">You</span>

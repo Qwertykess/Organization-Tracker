@@ -7,19 +7,14 @@
             <div class="card-body">
                 <h3 class="mb-1">Welcome back</h3>
                 <p class="text-muted mb-4">Log in to see events and your history.</p>
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
                 <form asp-action="Login" method="post">
                     <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" placeholder="you@email.com" required /></div>
                     <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
-                    @* demo only: remove if login reads the role from the database *@
-                    <div class="mb-3">
-                        <label class="form-label">Demo role (temporary)</label>
-                        <select name="role" class="form-select">
-                            <option value="member">Member</option>
-                            <option value="officer">Officer</option>
-                            <option value="developer">Developer</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-brand w-100">Login</button>
+                    <button class="btn btn-primary w-100">Login</button>
                 </form>
                 <hr />
                 <form asp-action="GuestLogin" method="post"><button class="btn btn-outline-secondary w-100">Guest Login</button></form>

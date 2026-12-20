@@ -3,9 +3,11 @@ using Organization_Tracker_System.Data;
 using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Organization_Tracker_System.Controllers;
 
+[Authorize(Roles = "Developer")]
 public class DeveloperController(SystemDbContext db) : Controller
 {
     public IActionResult Roles()
@@ -32,13 +34,21 @@ public class DeveloperController(SystemDbContext db) : Controller
         }
 
         ViewBag.IsDev = true;
-        ViewBag.CurrentUserId = "U020";   // TEMPORARY until login is added
+        ViewBag.CurrentUserId = User.Identity?.Name;
         return View("~/Views/Shared/Roles.cshtml", accountList);
     }
 
     [HttpPost]
     public IActionResult ChangeRole(string id, AccountRoles role)
     {
+        if (id == User.Identity?.Name)
+        {
+            TempData["Msg"] = "You cannot change your own role.";
+            return RedirectToAction(nameof(Roles));
+        }
+
+        if (role == AccountRoles.Guest) return BadRequest();
+
         var user = db.Users.Find(id);
         if (user == null) return NotFound();
 
