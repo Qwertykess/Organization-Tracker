@@ -10,13 +10,8 @@ namespace Organization_Tracker_System.Controllers;
 
 public class AccountController(SystemDbContext db, EmailSender emailSender) : Controller
 {
-    
-    private void SetRole(string role) =>
-        Response.Cookies.Append("role", role, new CookieOptions { HttpOnly = true });
-
     public IActionResult Login() => View();
 
-    [HttpPost]
     [HttpPost]
     public async Task<IActionResult> GuestLogin()
     {
@@ -146,7 +141,7 @@ public class AccountController(SystemDbContext db, EmailSender emailSender) : Co
             return View();
         }
         
-        return RedirectToAction(nameof(VerifyOtp));
+        return RedirectToAction(nameof(VerifyOtp), new { email });
     }
 
     public IActionResult VerifyOtp(string? email)
@@ -164,9 +159,15 @@ public class AccountController(SystemDbContext db, EmailSender emailSender) : Co
         var user = db.Users.FirstOrDefault(u => u.emailAddress == email);
         var account = user == null ? null : db.UserAccount.Find(user.userID);
 
+        if (user == null)
+        {
+            ViewBag.Error = "No user found for the email: [" + email + "]";
+            return View();
+        }
+
         if (account == null)
         {
-            ViewBag.Error = "No account found for this email.";
+            ViewBag.Error = "The user " + user.userID + " has no account row.";
             return View();
         }
 
