@@ -19,6 +19,15 @@ builder.Services.AddDbContext<SystemDbContext>(options =>
 
 builder.Services.AddScoped<EmailSender>();
 
+// officer features (each interface has one job; see Services/Interfaces)
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IAccountApprovalService, AccountApprovalService>();
+builder.Services.AddScoped<IIdScanService, IdScanService>();
+builder.Services.AddSingleton<IIdImageStore, LocalIdImageStore>();
+builder.Services.AddSingleton<IOcrReader, OcrReader>();   // singleton: the OCR model is loaded once and reused
+
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

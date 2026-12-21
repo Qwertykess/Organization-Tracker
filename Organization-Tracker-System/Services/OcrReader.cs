@@ -5,7 +5,7 @@ using Sdcb.SimdPaddleOCR.Models.ChineseV6Small;
 
 namespace Organization_Tracker_System.Services;
 
-public class OcrReader : IDisposable
+public class OcrReader : IOcrReader, IDisposable
 {
     private PaddleOcrAll? ocr;
     private readonly SemaphoreSlim gate = new(1, 1);
