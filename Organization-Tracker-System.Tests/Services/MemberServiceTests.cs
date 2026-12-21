@@ -83,4 +83,61 @@ public class MemberServiceTests
     {
         Assert.Null(CreateService().GetMember("U999"));
     }
+
+    // ---------- GetHistory (the member's own History page) ----------
+
+    [Fact]
+    public void GetHistory_ListsJoinedEventsNewestFirst_WithJoinTypeAndAttendance()
+    {
+        var history = CreateService().GetHistory("U001");
+
+        Assert.Equal(2, history.Count);
+
+        var cleanup = history[0];   // Dec 12, newer
+        Assert.Equal("Campus Clean-up Drive", cleanup.eventName);
+        Assert.Equal(new DateOnly(2026, 12, 12), cleanup.eventDate);
+        Assert.Equal(JoinType.Participant, cleanup.joinType);
+        Assert.Equal(AttendanceStatus.Not_Yet_Recorded, cleanup.attendanceStatus);
+
+        var workshop = history[1];  // Nov 14
+        Assert.Equal("Intro to Python Workshop", workshop.eventName);
+        Assert.Equal(JoinType.Volunteer, workshop.joinType);
+        Assert.Equal(AttendanceStatus.Present, workshop.attendanceStatus);
+    }
+
+    [Fact]
+    public void GetHistory_ShowsAbsent()
+    {
+        var angela = CreateService().GetHistory("U003");
+
+        Assert.Equal(AttendanceStatus.Absent, angela.Single(h => h.eventName == "Intro to Python Workshop").attendanceStatus);
+    }
+
+    [Fact]
+    public void GetHistory_OnlyIncludesThatUsersEvents()
+    {
+        var carlo = CreateService().GetHistory("U002");
+
+        var row = Assert.Single(carlo);   // Carlo only joined E001
+        Assert.Equal("Intro to Python Workshop", row.eventName);
+    }
+
+    [Fact]
+    public void GetHistory_IsSameAsTheOfficersMemberPage()
+    {
+        var service = CreateService();
+
+        Assert.Equal(
+            service.GetMember("U001")!.History.Select(h => (h.eventName, h.joinType, h.attendanceStatus)),
+            service.GetHistory("U001").Select(h => (h.eventName, h.joinType, h.attendanceStatus)));
+    }
+
+    [Theory]
+    [InlineData("U010")]   // the officer has not joined anything
+    [InlineData("U999")]   // unknown user
+    [InlineData("")]       // no user id in the cookie
+    public void GetHistory_IsEmpty_WhenNothingWasJoined(string userId)
+    {
+        Assert.Empty(CreateService().GetHistory(userId));
+    }
 }

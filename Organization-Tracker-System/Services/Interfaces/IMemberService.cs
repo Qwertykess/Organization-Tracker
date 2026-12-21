@@ -7,4 +7,7 @@ public interface IMemberService
 {
     List<MemberRow> GetMembers();
     MemberRow? GetMember(string userId);
+
+    // the events one user joined, newest first (used by the member's own History page)
+    List<HistoryRow> GetHistory(string userId);
 }

@@ -34,11 +34,11 @@ public class MemberService(SystemDbContext db) : IMemberService
         userID = user.userID,
         fullName = user.fullName,
         emailAddress = user.emailAddress,
-        History = BuildHistory(user.userID)
+        History = GetHistory(user.userID)
     };
 
     // the events one user joined, with attendance and contributions
-    private List<HistoryRow> BuildHistory(string userId)
+    public List<HistoryRow> GetHistory(string userId)
     {
         var history = new List<HistoryRow>();
 
