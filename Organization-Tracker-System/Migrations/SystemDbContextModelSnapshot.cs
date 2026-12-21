@@ -279,6 +279,9 @@ namespace Organization_Tracker_System.Migrations
 
                     b.HasKey("userID");
 
+                    b.HasIndex("emailAddress")
+                        .IsUnique();
+
                     b.ToTable("User_Profile", (string)null);
                 });
 

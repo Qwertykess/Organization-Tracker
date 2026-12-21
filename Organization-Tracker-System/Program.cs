@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Organization_Tracker_System.Data;
 using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Services;
 using Organization_Tracker_System.Models.Enums;
@@ -27,31 +28,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 var app = builder.Build();
 
-// DEV ONLY: seeded accounts have the fake password "fake-hash",
-// so give them a real hash of "Password123!" to be able to log in
+// DEV ONLY: fill the database with the sample dataset (Data/SampleDataset.cs).
+// Rows that already exist are skipped. All sample accounts use the password "Password123!".
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
     var seedDb = scope.ServiceProvider.GetRequiredService<SystemDbContext>();
     var hasher = new PasswordHasher<UserModel>();
 
-    // if the database has no users, create three sample accounts
-    if (!seedDb.Users.Any())
-    {
-        string hash = hasher.HashPassword(new UserModel(), "Password123!");
-        var today = DateOnly.FromDateTime(DateTime.Today);
+    SampleDataset.Seed(seedDb);
 
-        seedDb.Users.Add(new UserModel { userID = "U020", fullName = "Rafael Garcia", emailAddress = "rafael.garcia@email.com", accountRole = AccountRoles.Developer });
-        seedDb.Users.Add(new UserModel { userID = "U010", fullName = "Paolo Mendoza", emailAddress = "paolo.mendoza@email.com", accountRole = AccountRoles.Officer });
-        seedDb.Users.Add(new UserModel { userID = "U001", fullName = "Maria Santos", emailAddress = "maria.santos@email.com", accountRole = AccountRoles.Member });
-
-        seedDb.UserAccount.Add(new UserAccountModel { userID = "U020", passwordHashed = hash, isEmailVerified = true, dateVerified = today, accountStatus = AccountStatus.Accepted, dateAccepted = today });
-        seedDb.UserAccount.Add(new UserAccountModel { userID = "U010", passwordHashed = hash, isEmailVerified = true, dateVerified = today, accountStatus = AccountStatus.Accepted, acceptedBy = "U020", dateAccepted = today });
-        seedDb.UserAccount.Add(new UserAccountModel { userID = "U001", passwordHashed = hash, isEmailVerified = true, dateVerified = today, accountStatus = AccountStatus.Accepted, acceptedBy = "U010", dateAccepted = today });
-
-        seedDb.SaveChanges();
-    }
-
+    // accounts inserted by hand (e.g. SQL scripts) with the fake password "fake-hash"
+    // get a real hash of "Password123!" so they can log in
     var seedAccounts = seedDb.UserAccount.Where(a => a.passwordHashed == "fake-hash").ToList();
     foreach (var account in seedAccounts)
     {
