@@ -17,7 +17,10 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<SystemDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-builder.Services.AddScoped<EmailSender>();
+// accounts: login, register, email verification
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddSingleton<IPasswordHasher<UserModel>, PasswordHasher<UserModel>>();
 
 // officer features (each interface has one job; see Services/Interfaces)
 builder.Services.AddScoped<IEventService, EventService>();

@@ -17,6 +17,21 @@ public class FakeOcrReader : IOcrReader
     }
 }
 
+// Remembers the codes it was asked to send instead of sending real emails.
+public class FakeEmailSender : IEmailSender
+{
+    public List<(string To, string Code)> Sent { get; } = new();
+    public bool Fail { get; set; }
+
+    public string LastCode => Sent[^1].Code;
+
+    public void SendOtp(string toEmail, string code)
+    {
+        if (Fail) throw new InvalidOperationException("SMTP is down");
+        Sent.Add((toEmail, code));
+    }
+}
+
 // Keeps "saved" images in memory instead of writing files.
 public class FakeIdImageStore : IIdImageStore
 {
