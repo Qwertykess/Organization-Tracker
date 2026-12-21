@@ -5,9 +5,16 @@ using Organization_Tracker_System.ViewModels;
 
 namespace Organization_Tracker_System.Tests.Services;
 
+[TestFixture]
 public class EventServiceTests
 {
-    private readonly TestDb testDb = new();
+    private TestDb testDb = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        testDb = new TestDb();   // fresh sample data before every test
+    }
 
     private EventService CreateService() => new(testDb.NewContext());
 
@@ -26,163 +33,223 @@ public class EventServiceTests
 
     // ---------- reading ----------
 
-    [Fact]
+    [Test]
     public void GetEvents_ReturnsOldestFirst_ByDefault()
     {
-        var events = CreateService().GetEvents();
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(["E001", "E002"], events.Select(e => e.eventID));
+        // Act
+        var events = service.GetEvents();
+
+        // Assert
+        Assert.That(events.Select(e => e.eventID), Is.EqualTo(new[] { "E001", "E002" }));
     }
 
-    [Fact]
+    [Test]
     public void GetEvents_ReturnsNewestFirst_WhenAsked()
     {
-        var events = CreateService().GetEvents(newestFirst: true);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(["E002", "E001"], events.Select(e => e.eventID));
+        // Act
+        var events = service.GetEvents(newestFirst: true);
+
+        // Assert
+        Assert.That(events.Select(e => e.eventID), Is.EqualTo(new[] { "E002", "E001" }));
     }
 
-    [Fact]
+    [Test]
     public void GetEvent_IncludesHostsAndRegistrationCounts()
     {
-        var ev = CreateService().GetEvent("E001");
+        // Arrange
+        var service = CreateService();
 
-        Assert.NotNull(ev);
-        Assert.Equal("Intro to Python Workshop", ev.eventName);
-        Assert.Equal(["Bea Villanueva", "Paolo Mendoza"], ev.hosts.Order());
-        Assert.Equal(3, ev.Participants);   // U002, U003, G001
-        Assert.Equal(1, ev.Volunteers);     // U001
-        Assert.Equal(37, ev.ParticipantsLeft);
+        // Act
+        var ev = service.GetEvent("E001");
+
+        // Assert
+        Assert.That(ev, Is.Not.Null);
+        Assert.That(ev!.eventName, Is.EqualTo("Intro to Python Workshop"));
+        Assert.That(ev.hosts.Order(), Is.EqualTo(new[] { "Bea Villanueva", "Paolo Mendoza" }));
+        Assert.That(ev.Participants, Is.EqualTo(3));   // U002, U003, G001
+        Assert.That(ev.Volunteers, Is.EqualTo(1));     // U001
+        Assert.That(ev.ParticipantsLeft, Is.EqualTo(37));
     }
 
-    [Fact]
+    [Test]
     public void GetEvent_ReturnsNull_WhenEventDoesNotExist()
     {
-        Assert.Null(CreateService().GetEvent("E999"));
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var ev = service.GetEvent("E999");
+
+        // Assert
+        Assert.That(ev, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void GetRegisteredUsers_ReturnsEveryoneRegisteredForTheEvent()
     {
-        var users = CreateService().GetRegisteredUsers("E001");
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(["G001", "U001", "U002", "U003"], users.Select(u => u.userID).Order());
+        // Act
+        var users = service.GetRegisteredUsers("E001");
+
+        // Assert
+        Assert.That(users.Select(u => u.userID).Order(), Is.EqualTo(new[] { "G001", "U001", "U002", "U003" }));
     }
 
     // ---------- creating and editing ----------
 
-    [Fact]
+    [Test]
     public void SaveEvent_New_GetsNextIdAndCreator()
     {
-        var result = CreateService().SaveEvent(ValidEvent(), "U010");
+        // Arrange
+        var model = ValidEvent();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal("Event saved.", result.Message);
+        // Act
+        var result = CreateService().SaveEvent(model, "U010");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.Message, Is.EqualTo("Event saved."));
 
         using var db = testDb.NewContext();
         var saved = db.Events.Find("E003");
-        Assert.NotNull(saved);
-        Assert.Equal("Coding Bootcamp", saved.eventName);
-        Assert.Equal("U010", saved.createdBy);
-        Assert.Equal(2, db.HostedEvents.Count(h => h.eventID == "E003"));
+        Assert.That(saved, Is.Not.Null);
+        Assert.That(saved!.eventName, Is.EqualTo("Coding Bootcamp"));
+        Assert.That(saved.createdBy, Is.EqualTo("U010"));
+        Assert.That(db.HostedEvents.Count(h => h.eventID == "E003"), Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public void SaveEvent_TrimsNameAndIgnoresDuplicateHosts()
     {
+        // Arrange
         var model = ValidEvent("  Spaced Name  ");
         model.hosts = ["Host A", "Host A", "Host B"];
 
+        // Act
         CreateService().SaveEvent(model, "U010");
 
+        // Assert
         using var db = testDb.NewContext();
-        Assert.Equal("Spaced Name", db.Events.Find("E003")!.eventName);
-        Assert.Equal(2, db.HostedEvents.Count(h => h.eventID == "E003"));
+        Assert.That(db.Events.Find("E003")!.eventName, Is.EqualTo("Spaced Name"));
+        Assert.That(db.HostedEvents.Count(h => h.eventID == "E003"), Is.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public void SaveEvent_Edit_UpdatesFieldsAndReplacesHosts()
     {
+        // Arrange
         var model = ValidEvent("Advanced Python Workshop");
         model.eventID = "E001";
         model.hosts = ["New Host"];
 
+        // Act
         var result = CreateService().SaveEvent(model, "U010");
 
-        Assert.True(result.Succeeded);
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
         using var db = testDb.NewContext();
-        Assert.Equal("Advanced Python Workshop", db.Events.Find("E001")!.eventName);
-        Assert.Equal(["New Host"], db.HostedEvents.Where(h => h.eventID == "E001").Select(h => h.hostName));
-        Assert.Equal(2, db.Events.Count());   // no new event was added
+        Assert.That(db.Events.Find("E001")!.eventName, Is.EqualTo("Advanced Python Workshop"));
+        Assert.That(db.HostedEvents.Where(h => h.eventID == "E001").Select(h => h.hostName), Is.EqualTo(new[] { "New Host" }));
+        Assert.That(db.Events.Count(), Is.EqualTo(2));   // no new event was added
     }
 
-    [Fact]
+    [Test]
     public void SaveEvent_Edit_ReturnsNotFound_WhenEventDoesNotExist()
     {
+        // Arrange
         var model = ValidEvent();
         model.eventID = "E999";
 
+        // Act
         var result = CreateService().SaveEvent(model, "U010");
 
-        Assert.Equal(ResultStatus.NotFound, result.Status);
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
-    public static TheoryData<string, int, int, int, int> InvalidEvents => new()
-    {
-        // name,   start, end, participant slots, volunteer slots
-        { "",       9,  12,  10,  2 },   // no name
-        { "   ",    9,  12,  10,  2 },   // only spaces
-        { "Event", 12,   9,  10,  2 },   // ends before it starts
-        { "Event",  9,   9,  10,  2 },   // ends when it starts
-        { "Event",  9,  12,  -1,  2 },   // negative participant slots
-        { "Event",  9,  12,  10, -1 },   // negative volunteer slots
-    };
+    private static readonly object[] InvalidEvents =
+    [
+        //            name,   start, end, participant slots, volunteer slots
+        new object[] { "",       9,  12,  10,  2 },   // no name
+        new object[] { "   ",    9,  12,  10,  2 },   // only spaces
+        new object[] { "Event", 12,   9,  10,  2 },   // ends before it starts
+        new object[] { "Event",  9,   9,  10,  2 },   // ends when it starts
+        new object[] { "Event",  9,  12,  -1,  2 },   // negative participant slots
+        new object[] { "Event",  9,  12,  10, -1 },   // negative volunteer slots
+    ];
 
-    [Theory]
-    [MemberData(nameof(InvalidEvents))]
+    [TestCaseSource(nameof(InvalidEvents))]
     public void SaveEvent_RejectsInvalidEvent_AndSavesNothing(string name, int start, int end, int participants, int volunteers)
     {
+        // Arrange
         var model = ValidEvent(name);
         model.startTime = new TimeOnly(start, 0);
         model.endTime = new TimeOnly(end, 0);
         model.participantSlots = participants;
         model.volunteerSlots = volunteers;
 
+        // Act
         var result = CreateService().SaveEvent(model, "U010");
 
-        Assert.Equal(ResultStatus.Invalid, result.Status);
-        Assert.Equal("Event not saved: check the name, the times and the slots.", result.Message);
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        Assert.That(result.Message, Is.EqualTo("Event not saved: check the name, the times and the slots."));
         using var db = testDb.NewContext();
-        Assert.Equal(2, db.Events.Count());
+        Assert.That(db.Events.Count(), Is.EqualTo(2));
     }
 
     // ---------- deleting ----------
 
-    [Fact]
+    [Test]
     public void DeleteEvent_RemovesTheEvent()
     {
-        var result = CreateService().DeleteEvent("E002");
+        // Arrange
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
+        // Act
+        var result = service.DeleteEvent("E002");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
         using var db = testDb.NewContext();
-        Assert.Null(db.Events.Find("E002"));
+        Assert.That(db.Events.Find("E002"), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void DeleteEvent_ReturnsNotFound_WhenEventDoesNotExist()
     {
-        Assert.Equal(ResultStatus.NotFound, CreateService().DeleteEvent("E999").Status);
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var result = service.DeleteEvent("E999");
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
     // ---------- event IDs ----------
 
-    [Theory]
-    [InlineData(new string[0], "E001")]
-    [InlineData(new[] { "E001", "E002" }, "E003")]
-    [InlineData(new[] { "E001", "E009" }, "E010")]          // uses the highest, not the count
-    [InlineData(new[] { "E005", "X100", "Eabc" }, "E006")]  // ignores IDs that are not E + number
+    [TestCase(new string[0], "E001")]
+    [TestCase(new[] { "E001", "E002" }, "E003")]
+    [TestCase(new[] { "E001", "E009" }, "E010")]          // uses the highest, not the count
+    [TestCase(new[] { "E005", "X100", "Eabc" }, "E006")]  // ignores IDs that are not E + number
     public void NextEventId_ReturnsHighestPlusOne(string[] existing, string expected)
     {
-        Assert.Equal(expected, EventService.NextEventId(existing));
+        // Arrange: the existing IDs come from the test case
+
+        // Act
+        var next = EventService.NextEventId(existing);
+
+        // Assert
+        Assert.That(next, Is.EqualTo(expected));
     }
 }

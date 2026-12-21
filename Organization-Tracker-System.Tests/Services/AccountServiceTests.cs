@@ -7,12 +7,21 @@ using Organization_Tracker_System.Tests.Helpers;
 namespace Organization_Tracker_System.Tests.Services;
 
 // Emails are not really sent: FakeEmailSender records the code instead.
+[TestFixture]
 public class AccountServiceTests
 {
     private const string SamplePassword = "Password123!";   // every sample account uses this
 
-    private readonly TestDb testDb = new();
-    private readonly FakeEmailSender email = new();
+    private TestDb testDb = null!;
+    private FakeEmailSender email = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        // fresh sample data and a fresh fake email sender before every test
+        testDb = new TestDb();
+        email = new FakeEmailSender();
+    }
 
     private AccountService CreateService() => new(testDb.NewContext(), email, new PasswordHasher<UserModel>());
 
@@ -28,307 +37,406 @@ public class AccountServiceTests
 
     // ---------- login ----------
 
-    [Theory]
-    [InlineData("paolo.mendoza@email.com", AccountRoles.Officer)]
-    [InlineData("rafael.garcia@email.com", AccountRoles.Developer)]
-    [InlineData("maria.santos@email.com", AccountRoles.Member)]
+    [TestCase("paolo.mendoza@email.com", AccountRoles.Officer)]
+    [TestCase("rafael.garcia@email.com", AccountRoles.Developer)]
+    [TestCase("maria.santos@email.com", AccountRoles.Member)]
     public void Login_SucceedsWithCorrectPassword(string emailAddress, AccountRoles expectedRole)
     {
-        var result = CreateService().Login(emailAddress, SamplePassword);
+        // Arrange
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal(expectedRole, result.User!.accountRole);
+        // Act
+        var result = service.Login(emailAddress, SamplePassword);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.User!.accountRole, Is.EqualTo(expectedRole));
     }
 
-    [Fact]
+    [Test]
     public void Login_IgnoresSpacesAroundTheEmail()
     {
-        Assert.True(CreateService().Login("  maria.santos@email.com  ", SamplePassword).Succeeded);
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var result = service.Login("  maria.santos@email.com  ", SamplePassword);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
     }
 
-    [Theory]
-    [InlineData("maria.santos@email.com", "WrongPassword")]
-    [InlineData("maria.santos@email.com", "")]
-    [InlineData("maria.santos@email.com", null)]
-    [InlineData("nobody@email.com", SamplePassword)]
-    [InlineData("liza.ramos@email.com", SamplePassword)]   // guest profile, no account
-    [InlineData("", "")]
+    [TestCase("maria.santos@email.com", "WrongPassword")]
+    [TestCase("maria.santos@email.com", "")]
+    [TestCase("maria.santos@email.com", null)]
+    [TestCase("nobody@email.com", SamplePassword)]
+    [TestCase("liza.ramos@email.com", SamplePassword)]   // guest profile, no account
+    [TestCase("", "")]
     public void Login_FailsWithWrongEmailOrPassword(string? emailAddress, string? password)
     {
-        var result = CreateService().Login(emailAddress, password);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(LoginOutcome.WrongCredentials, result.Outcome);
-        Assert.Equal("Wrong email or password.", result.Message);
-        Assert.Null(result.User);
+        // Act
+        var result = service.Login(emailAddress, password);
+
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(LoginOutcome.WrongCredentials));
+        Assert.That(result.Message, Is.EqualTo("Wrong email or password."));
+        Assert.That(result.User, Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void Login_FailsSafely_WhenStoredPasswordIsNotARealHash()
     {
+        // Arrange
         SetAccount("U001", a => a.passwordHashed = "fake-hash");
 
-        Assert.Equal(LoginOutcome.WrongCredentials, CreateService().Login("maria.santos@email.com", "fake-hash").Outcome);
+        // Act
+        var result = CreateService().Login("maria.santos@email.com", "fake-hash");
+
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(LoginOutcome.WrongCredentials));
     }
 
-    [Fact]
+    [Test]
     public void Login_AsksToVerifyEmail_WhenNotVerified()
     {
+        // Arrange
         SetAccount("U002", a => a.isEmailVerified = false);
 
+        // Act
         var result = CreateService().Login("carlo.reyes@email.com", SamplePassword);
 
-        Assert.Equal(LoginOutcome.EmailNotVerified, result.Outcome);
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(LoginOutcome.EmailNotVerified));
     }
 
-    [Fact]
+    [Test]
     public void Login_WaitsForOfficer_WhenNotAcceptedYet()
     {
+        // Arrange
         SetAccount("U002", a => a.accountStatus = AccountStatus.Pending_Verification);
 
+        // Act
         var result = CreateService().Login("carlo.reyes@email.com", SamplePassword);
 
-        Assert.Equal(LoginOutcome.NotAccepted, result.Outcome);
-        Assert.Equal("Your account is waiting to be accepted by an officer.", result.Message);
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(LoginOutcome.NotAccepted));
+        Assert.That(result.Message, Is.EqualTo("Your account is waiting to be accepted by an officer."));
     }
 
     // ---------- register ----------
 
-    [Fact]
+    [Test]
     public void Register_CreatesMemberWithNextIdAndUnverifiedAccount()
     {
+        // Arrange: the highest sample member ID is U020
+
+        // Act
         var result = RegisterNewPerson();
 
-        Assert.True(result.Succeeded);
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
         using var db = testDb.NewContext();
         var user = db.Users.Single(u => u.emailAddress == "new.person@email.com");
-        Assert.Equal("U021", user.userID);   // highest sample ID is U020
-        Assert.Equal(AccountRoles.Member, user.accountRole);
+        Assert.That(user.userID, Is.EqualTo("U021"));
+        Assert.That(user.accountRole, Is.EqualTo(AccountRoles.Member));
 
         var account = db.UserAccount.Find("U021")!;
-        Assert.False(account.isEmailVerified);
-        Assert.Equal(AccountStatus.Guest, account.accountStatus);
-        Assert.NotEqual("secret123", account.passwordHashed);   // stored as a hash, never plain text
+        Assert.That(account.isEmailVerified, Is.False);
+        Assert.That(account.accountStatus, Is.EqualTo(AccountStatus.Guest));
+        Assert.That(account.passwordHashed, Is.Not.EqualTo("secret123"));   // stored as a hash, never plain text
     }
 
-    [Fact]
+    [Test]
     public void Register_EmailsTheSameCodeThatIsStored()
     {
+        // Arrange: nothing sent yet
+
+        // Act
         RegisterNewPerson();
 
-        var sent = Assert.Single(email.Sent);
-        Assert.Equal("new.person@email.com", sent.To);
-        Assert.Matches("^[0-9]{6}$", sent.Code);
+        // Assert
+        Assert.That(email.Sent, Has.Count.EqualTo(1));
+        var sent = email.Sent[0];
+        Assert.That(sent.To, Is.EqualTo("new.person@email.com"));
+        Assert.That(sent.Code, Does.Match("^[0-9]{6}$"));
 
         using var db = testDb.NewContext();
         var account = db.UserAccount.Find("U021")!;
-        Assert.Equal(sent.Code, account.otpCode);
-        Assert.InRange(account.otpExpiry!.Value, DateTime.Now.AddMinutes(9), DateTime.Now.AddMinutes(11));
+        Assert.That(account.otpCode, Is.EqualTo(sent.Code));
+        Assert.That(account.otpExpiry!.Value, Is.InRange(DateTime.Now.AddMinutes(9), DateTime.Now.AddMinutes(11)));
     }
 
-    [Fact]
+    [Test]
     public void Register_ThenTheNewPasswordWorksAfterVerifyingAndAccepting()
     {
+        // Arrange
         RegisterNewPerson();
         CreateService().VerifyOtp("new.person@email.com", email.LastCode);
         SetAccount("U021", a => a.accountStatus = AccountStatus.Accepted);
 
-        Assert.True(CreateService().Login("new.person@email.com", "secret123").Succeeded);
+        // Act
+        var result = CreateService().Login("new.person@email.com", "secret123");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
     }
 
-    public static TheoryData<string?, string?, string?, string?, string> InvalidForms => new()
-    {
-        { "",             "a@email.com", "secret123", "secret123", "Please enter a name and an email (up to 100 characters each)." },
-        { "   ",          "a@email.com", "secret123", "secret123", "Please enter a name and an email (up to 100 characters each)." },
-        { null,           "a@email.com", "secret123", "secret123", "Please enter a name and an email (up to 100 characters each)." },
-        { "Name",         "",            "secret123", "secret123", "Please enter a name and an email (up to 100 characters each)." },
-        { new('a', 101),  "a@email.com", "secret123", "secret123", "Please enter a name and an email (up to 100 characters each)." },
-        { "Name",         "a@email.com", "secret123", "secret124", "Passwords do not match." },
-        { "Name",         "a@email.com", "short",     "short",     "The password must be at least 8 characters." },
-        { "Name",         "a@email.com", null,        null,        "The password must be at least 8 characters." },
-    };
+    private const string NameOrEmailMessage = "Please enter a name and an email (up to 100 characters each).";
 
-    [Theory]
-    [MemberData(nameof(InvalidForms))]
+    private static readonly object?[] InvalidForms =
+    [
+        //              name,              email,         password,    confirm,     expected message
+        new object?[] { "",                "a@email.com", "secret123", "secret123", NameOrEmailMessage },
+        new object?[] { "   ",             "a@email.com", "secret123", "secret123", NameOrEmailMessage },
+        new object?[] { null,              "a@email.com", "secret123", "secret123", NameOrEmailMessage },
+        new object?[] { "Name",            "",            "secret123", "secret123", NameOrEmailMessage },
+        new object?[] { new string('a', 101), "a@email.com", "secret123", "secret123", NameOrEmailMessage },
+        new object?[] { "Name",            "a@email.com", "secret123", "secret124", "Passwords do not match." },
+        new object?[] { "Name",            "a@email.com", "short",     "short",     "The password must be at least 8 characters." },
+        new object?[] { "Name",            "a@email.com", null,        null,        "The password must be at least 8 characters." },
+    ];
+
+    [TestCaseSource(nameof(InvalidForms))]
     public void Register_RejectsInvalidForm_AndSendsNothing(string? name, string? emailAddress, string? password, string? confirm, string expectedMessage)
     {
-        var result = CreateService().Register(name, emailAddress, password, confirm);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(ResultStatus.Invalid, result.Status);
-        Assert.Equal(expectedMessage, result.Message);
-        Assert.Empty(email.Sent);
+        // Act
+        var result = service.Register(name, emailAddress, password, confirm);
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        Assert.That(result.Message, Is.EqualTo(expectedMessage));
+        Assert.That(email.Sent, Is.Empty);
     }
 
-    [Theory]
-    [InlineData("maria.santos@email.com")]     // verified member
-    [InlineData("paolo.mendoza@email.com")]    // officer
+    [TestCase("maria.santos@email.com")]     // verified member
+    [TestCase("paolo.mendoza@email.com")]    // officer
     public void Register_RejectsEmailThatIsAlreadyRegistered(string emailAddress)
     {
-        var result = CreateService().Register("Someone", emailAddress, "secret123", "secret123");
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal("This email is already registered. Please log in.", result.Message);
-        Assert.Empty(email.Sent);
+        // Act
+        var result = service.Register("Someone", emailAddress, "secret123", "secret123");
+
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("This email is already registered. Please log in."));
+        Assert.That(email.Sent, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public void Register_ReusesGuestProfile_AndMakesItAMember()
     {
-        // Liza (G001) joined an event as a guest, now she registers with the same email
-        var result = CreateService().Register("Liza M. Ramos", "liza.ramos@email.com", "secret123", "secret123");
+        // Arrange: Liza (G001) joined an event as a guest, now she registers with the same email
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
+        // Act
+        var result = service.Register("Liza M. Ramos", "liza.ramos@email.com", "secret123", "secret123");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
         using var db = testDb.NewContext();
         var liza = db.Users.Single(u => u.emailAddress == "liza.ramos@email.com");
-        Assert.Equal("G001", liza.userID);   // same profile, so her event history stays
-        Assert.Equal("Liza M. Ramos", liza.fullName);
-        Assert.Equal(AccountRoles.Member, liza.accountRole);
-        Assert.NotNull(db.UserAccount.Find("G001"));
+        Assert.That(liza.userID, Is.EqualTo("G001"));   // same profile, so her event history stays
+        Assert.That(liza.fullName, Is.EqualTo("Liza M. Ramos"));
+        Assert.That(liza.accountRole, Is.EqualTo(AccountRoles.Member));
+        Assert.That(db.UserAccount.Find("G001"), Is.Not.Null);
     }
 
-    [Fact]
+    [Test]
     public void Register_Again_BeforeVerifying_ReusesTheSameAccount()
     {
+        // Arrange
         RegisterNewPerson();
+
+        // Act
         var result = RegisterNewPerson();
 
-        Assert.True(result.Succeeded);
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
         using var db = testDb.NewContext();
-        Assert.Single(db.Users.Where(u => u.emailAddress == "new.person@email.com"));
-        Assert.Equal(2, email.Sent.Count);
+        Assert.That(db.Users.Count(u => u.emailAddress == "new.person@email.com"), Is.EqualTo(1));
+        Assert.That(email.Sent, Has.Count.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public void Register_SavesAccount_EvenWhenEmailCannotBeSent()
     {
+        // Arrange
         email.Fail = true;
 
+        // Act
         var result = RegisterNewPerson();
 
-        Assert.Equal(ResultStatus.Invalid, result.Status);
-        Assert.StartsWith("Your account was saved but the email could not be sent", result.Message);
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        Assert.That(result.Message, Does.StartWith("Your account was saved but the email could not be sent"));
         using var db = testDb.NewContext();
-        Assert.NotNull(db.UserAccount.Find("U021"));
+        Assert.That(db.UserAccount.Find("U021"), Is.Not.Null);
     }
 
     // ---------- verify code ----------
 
-    [Fact]
+    [Test]
     public void VerifyOtp_CorrectCode_VerifiesAndWaitsForAcceptance()
     {
+        // Arrange
         RegisterNewPerson();
 
+        // Act
         var result = CreateService().VerifyOtp("new.person@email.com", email.LastCode);
 
-        Assert.Equal(OtpOutcome.Verified, result.Outcome);
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(OtpOutcome.Verified));
         using var db = testDb.NewContext();
         var account = db.UserAccount.Find("U021")!;
-        Assert.True(account.isEmailVerified);
-        Assert.Equal(AccountStatus.Pending_Verification, account.accountStatus);
-        Assert.Equal(DateOnly.FromDateTime(DateTime.Today), account.dateVerified);
-        Assert.Null(account.otpCode);   // the code can't be used twice
+        Assert.That(account.isEmailVerified, Is.True);
+        Assert.That(account.accountStatus, Is.EqualTo(AccountStatus.Pending_Verification));
+        Assert.That(account.dateVerified, Is.EqualTo(DateOnly.FromDateTime(DateTime.Today)));
+        Assert.That(account.otpCode, Is.Null);   // the code can't be used twice
     }
 
-    [Fact]
+    [Test]
     public void VerifyOtp_IgnoresSpacesAroundTheCode()
     {
+        // Arrange
         RegisterNewPerson();
 
+        // Act
         var result = CreateService().VerifyOtp(" new.person@email.com ", " " + email.LastCode + " ");
 
-        Assert.Equal(OtpOutcome.Verified, result.Outcome);
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(OtpOutcome.Verified));
     }
 
-    [Fact]
+    [Test]
     public void VerifyOtp_WrongCode_Fails()
     {
+        // Arrange
         RegisterNewPerson();
         string wrong = email.LastCode == "000000" ? "111111" : "000000";
 
+        // Act
         var result = CreateService().VerifyOtp("new.person@email.com", wrong);
 
-        Assert.Equal(OtpOutcome.Failed, result.Outcome);
-        Assert.Equal("Wrong code. Try again.", result.Message);
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(OtpOutcome.Failed));
+        Assert.That(result.Message, Is.EqualTo("Wrong code. Try again."));
     }
 
-    [Fact]
+    [Test]
     public void VerifyOtp_ExpiredCode_Fails()
     {
+        // Arrange
         RegisterNewPerson();
         SetAccount("U021", a => a.otpExpiry = DateTime.Now.AddMinutes(-1));
 
+        // Act
         var result = CreateService().VerifyOtp("new.person@email.com", email.LastCode);
 
-        Assert.Equal("The code has expired. Click Resend code.", result.Message);
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("The code has expired. Click Resend code."));
     }
 
-    [Fact]
+    [Test]
     public void VerifyOtp_AlreadyVerified_SendsToLogin()
     {
-        var result = CreateService().VerifyOtp("maria.santos@email.com", "123456");
+        // Arrange: Maria is already verified
+        var service = CreateService();
 
-        Assert.Equal(OtpOutcome.AlreadyVerified, result.Outcome);
+        // Act
+        var result = service.VerifyOtp("maria.santos@email.com", "123456");
+
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(OtpOutcome.AlreadyVerified));
     }
 
-    [Fact]
+    [Test]
     public void VerifyOtp_UnknownEmail_Fails()
     {
-        var result = CreateService().VerifyOtp("nobody@email.com", "123456");
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(OtpOutcome.Failed, result.Outcome);
-        Assert.Equal("No user found for the email: [nobody@email.com]", result.Message);
+        // Act
+        var result = service.VerifyOtp("nobody@email.com", "123456");
+
+        // Assert
+        Assert.That(result.Outcome, Is.EqualTo(OtpOutcome.Failed));
+        Assert.That(result.Message, Is.EqualTo("No user found for the email: [nobody@email.com]"));
     }
 
     // ---------- resend code ----------
 
-    [Fact]
+    [Test]
     public void ResendOtp_SendsANewCode_AndOnlyTheNewOneWorks()
     {
+        // Arrange
         RegisterNewPerson();
         string oldCode = email.LastCode;
 
+        // Act
         var result = CreateService().ResendOtp("new.person@email.com");
 
-        Assert.True(result.Succeeded);
-        Assert.Equal(2, email.Sent.Count);
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(email.Sent, Has.Count.EqualTo(2));
         using (var db = testDb.NewContext())
         {
-            Assert.Equal(email.LastCode, db.UserAccount.Find("U021")!.otpCode);
+            Assert.That(db.UserAccount.Find("U021")!.otpCode, Is.EqualTo(email.LastCode));
         }
 
         if (oldCode != email.LastCode)   // a random code can (rarely) be the same twice
-            Assert.Equal(OtpOutcome.Failed, CreateService().VerifyOtp("new.person@email.com", oldCode).Outcome);
-        Assert.Equal(OtpOutcome.Verified, CreateService().VerifyOtp("new.person@email.com", email.LastCode).Outcome);
+            Assert.That(CreateService().VerifyOtp("new.person@email.com", oldCode).Outcome, Is.EqualTo(OtpOutcome.Failed));
+        Assert.That(CreateService().VerifyOtp("new.person@email.com", email.LastCode).Outcome, Is.EqualTo(OtpOutcome.Verified));
     }
 
-    [Theory]
-    [InlineData("maria.santos@email.com")]   // already verified
-    [InlineData("nobody@email.com")]         // no such account
+    [TestCase("maria.santos@email.com")]   // already verified
+    [TestCase("nobody@email.com")]         // no such account
     public void ResendOtp_NothingToResend(string emailAddress)
     {
-        var result = CreateService().ResendOtp(emailAddress);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(ResultStatus.NotFound, result.Status);
-        Assert.Empty(email.Sent);
+        // Act
+        var result = service.ResendOtp(emailAddress);
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
+        Assert.That(email.Sent, Is.Empty);
     }
 
-    [Fact]
+    [Test]
     public void ResendOtp_ReportsWhenEmailCannotBeSent()
     {
+        // Arrange
         RegisterNewPerson();
         email.Fail = true;
 
+        // Act
         var result = CreateService().ResendOtp("new.person@email.com");
 
-        Assert.Equal("The email could not be sent. Check the email settings.", result.Message);
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("The email could not be sent. Check the email settings."));
     }
 
     // ---------- user IDs ----------
 
-    [Theory]
-    [InlineData(new string[0], "U001")]
-    [InlineData(new[] { "U001", "U020", "G001" }, "U021")]   // guest IDs are ignored
-    [InlineData(new[] { "U009", "U010" }, "U011")]
+    [TestCase(new string[0], "U001")]
+    [TestCase(new[] { "U001", "U020", "G001" }, "U021")]   // guest IDs are ignored
+    [TestCase(new[] { "U009", "U010" }, "U011")]
     public void NextUserId_ReturnsHighestPlusOne(string[] existing, string expected)
     {
-        Assert.Equal(expected, AccountService.NextUserId(existing));
+        // Arrange: the existing IDs come from the test case
+
+        // Act
+        var next = AccountService.NextUserId(existing);
+
+        // Assert
+        Assert.That(next, Is.EqualTo(expected));
     }
 }

@@ -7,9 +7,16 @@ namespace Organization_Tracker_System.Tests.Services;
 
 // Sample data: E001 is Done, E002 is Open (30 participant slots, 10 volunteer slots).
 // E002 already has U001 (participant) and U003 (volunteer). U002 and G001 have not joined E002.
+[TestFixture]
 public class EventRegistrationServiceTests
 {
-    private readonly TestDb testDb = new();
+    private TestDb testDb = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        testDb = new TestDb();   // fresh sample data before every test
+    }
 
     private EventRegistrationService CreateService() => new(testDb.NewContext());
 
@@ -30,237 +37,330 @@ public class EventRegistrationServiceTests
 
     // ---------- reading ----------
 
-    [Fact]
+    [Test]
     public void GetEventsWithRegistrations_ReturnsEveryEventWithItsRegistrations()
     {
-        var events = CreateService().GetEventsWithRegistrations();
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(2, events.Count);
-        Assert.Equal(4, events.Single(e => e.eventID == "E001").registrations.Count);
-        Assert.Equal(2, events.Single(e => e.eventID == "E002").registrations.Count);
+        // Act
+        var events = service.GetEventsWithRegistrations();
+
+        // Assert
+        Assert.That(events, Has.Count.EqualTo(2));
+        Assert.That(events.Single(e => e.eventID == "E001").registrations, Has.Count.EqualTo(4));
+        Assert.That(events.Single(e => e.eventID == "E002").registrations, Has.Count.EqualTo(2));
     }
 
-    [Fact]
+    [Test]
     public void GetHostsByEventId_GroupsHostNamesByEvent()
     {
-        var hosts = CreateService().GetHostsByEventId();
+        // Arrange
+        var service = CreateService();
 
-        Assert.Contains("Paolo Mendoza", hosts["E001"]);
-        Assert.True(hosts.ContainsKey("E002"));
+        // Act
+        var hosts = service.GetHostsByEventId();
+
+        // Assert
+        Assert.That(hosts["E001"], Does.Contain("Paolo Mendoza"));
+        Assert.That(hosts.ContainsKey("E002"), Is.True);
     }
 
-    [Fact]
+    [Test]
     public void GetEvent_IncludesHostsAndRegistrations()
     {
-        var ev = CreateService().GetEvent("E001");
+        // Arrange
+        var service = CreateService();
 
-        Assert.NotNull(ev);
-        Assert.NotEmpty(ev.hosts);
-        Assert.Equal(4, ev.registrations.Count);
+        // Act
+        var ev = service.GetEvent("E001");
+
+        // Assert
+        Assert.That(ev, Is.Not.Null);
+        Assert.That(ev!.hosts, Is.Not.Empty);
+        Assert.That(ev.registrations, Has.Count.EqualTo(4));
     }
 
-    [Fact]
+    [Test]
     public void GetEvent_ReturnsNullForUnknownId()
     {
-        Assert.Null(CreateService().GetEvent("E999"));
+        // Arrange
+        var service = CreateService();
+
+        // Act
+        var ev = service.GetEvent("E999");
+
+        // Assert
+        Assert.That(ev, Is.Null);
     }
 
     // ---------- joining ----------
 
-    [Theory]
-    [InlineData(JoinType.Participant)]
-    [InlineData(JoinType.Volunteer)]
+    [TestCase(JoinType.Participant)]
+    [TestCase(JoinType.Volunteer)]
     public void Join_MemberCanJoinOpenEvent(JoinType joinAs)
     {
-        var result = CreateService().Join("E002", "U002", joinAs, isGuest: false);
+        // Arrange: Carlo (U002) has not joined E002
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal($"You joined as a {joinAs}.", result.Message);
-        Assert.Equal(joinAs, FindRegistration("E002", "U002")!.joinType);
+        // Act
+        var result = service.Join("E002", "U002", joinAs, isGuest: false);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.Message, Is.EqualTo($"You joined as a {joinAs}."));
+        Assert.That(FindRegistration("E002", "U002")!.joinType, Is.EqualTo(joinAs));
     }
 
-    [Fact]
+    [Test]
     public void Join_GuestIsAlwaysSavedAsParticipant()
     {
-        var result = CreateService().Join("E002", "G001", JoinType.Volunteer, isGuest: true);
+        // Arrange
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal(JoinType.Participant, FindRegistration("E002", "G001")!.joinType);
+        // Act
+        var result = service.Join("E002", "G001", JoinType.Volunteer, isGuest: true);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(FindRegistration("E002", "G001")!.joinType, Is.EqualTo(JoinType.Participant));
     }
 
-    [Fact]
+    [Test]
     public void Join_UnknownEventIsNotFound()
     {
-        var result = CreateService().Join("E999", "U002", JoinType.Participant, isGuest: false);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal(ResultStatus.NotFound, result.Status);
+        // Act
+        var result = service.Join("E999", "U002", JoinType.Participant, isGuest: false);
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
-    [Theory]
-    [InlineData(EventStatus.Closed)]
-    [InlineData(EventStatus.Done)]
+    [TestCase(EventStatus.Closed)]
+    [TestCase(EventStatus.Done)]
     public void Join_RejectedWhenRegistrationIsNotOpen(EventStatus status)
     {
+        // Arrange
         using (var db = testDb.NewContext())
         {
             db.Events.Find("E002")!.eventStatus = status;
             db.SaveChanges();
         }
 
+        // Act
         var result = CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false);
 
-        Assert.Equal(ResultStatus.Invalid, result.Status);
-        Assert.Equal("Registration for this event is not open.", result.Message);
-        Assert.Null(FindRegistration("E002", "U002"));
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Invalid));
+        Assert.That(result.Message, Is.EqualTo("Registration for this event is not open."));
+        Assert.That(FindRegistration("E002", "U002"), Is.Null);
     }
 
-    [Fact]
+    [Test]
     public void Join_RejectedWhenParticipantSlotsAreFull()
     {
-        SetSlots("E002", participants: 1, volunteers: 10);   // U001 already took the only participant slot
-
-        var result = CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false);
-
-        Assert.Equal("No Participant slots left for this event.", result.Message);
-        Assert.Null(FindRegistration("E002", "U002"));
-    }
-
-    [Fact]
-    public void Join_RejectedWhenVolunteerSlotsAreFull()
-    {
-        SetSlots("E002", participants: 30, volunteers: 1);   // U003 already took the only volunteer slot
-
-        var result = CreateService().Join("E002", "U002", JoinType.Volunteer, isGuest: false);
-
-        Assert.Equal("No Volunteer slots left for this event.", result.Message);
-        Assert.Null(FindRegistration("E002", "U002"));
-    }
-
-    [Fact]
-    public void Join_FullVolunteerSlotsDoNotBlockParticipants()
-    {
-        SetSlots("E002", participants: 30, volunteers: 1);
-
-        Assert.True(CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false).Succeeded);
-    }
-
-    [Fact]
-    public void Join_GuestIsBlockedByFullParticipantSlotsEvenWhenAskingToVolunteer()
-    {
+        // Arrange: U001 already took the only participant slot
         SetSlots("E002", participants: 1, volunteers: 10);
 
+        // Act
+        var result = CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false);
+
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("No Participant slots left for this event."));
+        Assert.That(FindRegistration("E002", "U002"), Is.Null);
+    }
+
+    [Test]
+    public void Join_RejectedWhenVolunteerSlotsAreFull()
+    {
+        // Arrange: U003 already took the only volunteer slot
+        SetSlots("E002", participants: 30, volunteers: 1);
+
+        // Act
+        var result = CreateService().Join("E002", "U002", JoinType.Volunteer, isGuest: false);
+
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("No Volunteer slots left for this event."));
+        Assert.That(FindRegistration("E002", "U002"), Is.Null);
+    }
+
+    [Test]
+    public void Join_FullVolunteerSlotsDoNotBlockParticipants()
+    {
+        // Arrange
+        SetSlots("E002", participants: 30, volunteers: 1);
+
+        // Act
+        var result = CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+    }
+
+    [Test]
+    public void Join_GuestIsBlockedByFullParticipantSlotsEvenWhenAskingToVolunteer()
+    {
+        // Arrange
+        SetSlots("E002", participants: 1, volunteers: 10);
+
+        // Act
         var result = CreateService().Join("E002", "G001", JoinType.Volunteer, isGuest: true);
 
-        Assert.Equal("No Participant slots left for this event.", result.Message);
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("No Participant slots left for this event."));
     }
 
-    [Fact]
+    [Test]
     public void Join_LastSlotCanBeTaken()
     {
-        SetSlots("E002", participants: 2, volunteers: 10);   // 1 taken, 1 left
+        // Arrange: 1 taken, 1 left
+        SetSlots("E002", participants: 2, volunteers: 10);
 
-        Assert.True(CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false).Succeeded);
+        // Act
+        var result = CreateService().Join("E002", "U002", JoinType.Participant, isGuest: false);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
     }
 
-    [Theory]
-    [InlineData("U001", JoinType.Participant)]
-    [InlineData("U001", JoinType.Volunteer)]   // already joined as a participant, cannot also volunteer
-    [InlineData("U003", JoinType.Participant)]
+    [TestCase("U001", JoinType.Participant)]
+    [TestCase("U001", JoinType.Volunteer)]   // already joined as a participant, cannot also volunteer
+    [TestCase("U003", JoinType.Participant)]
     public void Join_RejectedWhenAlreadyRegistered(string userId, JoinType joinAs)
     {
-        var result = CreateService().Join("E002", userId, joinAs, isGuest: false);
+        // Arrange
+        var service = CreateService();
 
-        Assert.Equal("You have already registered for this event.", result.Message);
+        // Act
+        var result = service.Join("E002", userId, joinAs, isGuest: false);
 
+        // Assert
+        Assert.That(result.Message, Is.EqualTo("You have already registered for this event."));
         using var db = testDb.NewContext();
-        Assert.Single(db.Registration.Where(r => r.eventID == "E002" && r.userID == userId));
+        Assert.That(db.Registration.Count(r => r.eventID == "E002" && r.userID == userId), Is.EqualTo(1));
     }
 
     // ---------- guests ----------
 
-    [Fact]
+    [Test]
     public void FindOrCreateGuest_CreatesNewGuestWithNextId()
     {
-        var result = CreateService().FindOrCreateGuest("  Juan Dela Cruz ", " juan@email.com ");
+        // Arrange: the only guest in the sample data is G001
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal("G002", result.Guest!.userID);
+        // Act
+        var result = service.FindOrCreateGuest("  Juan Dela Cruz ", " juan@email.com ");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.Guest!.userID, Is.EqualTo("G002"));
 
         using var db = testDb.NewContext();
         var saved = db.Users.Find("G002")!;
-        Assert.Equal("Juan Dela Cruz", saved.fullName);
-        Assert.Equal("juan@email.com", saved.emailAddress);
-        Assert.Equal(AccountRoles.Guest, saved.accountRole);
+        Assert.That(saved.fullName, Is.EqualTo("Juan Dela Cruz"));
+        Assert.That(saved.emailAddress, Is.EqualTo("juan@email.com"));
+        Assert.That(saved.accountRole, Is.EqualTo(AccountRoles.Guest));
     }
 
-    [Fact]
+    [Test]
     public void FindOrCreateGuest_ReusesExistingGuestProfile()
     {
-        var result = CreateService().FindOrCreateGuest("Liza R.", "liza.ramos@email.com");
+        // Arrange
+        var service = CreateService();
 
-        Assert.True(result.Succeeded);
-        Assert.Equal("G001", result.Guest!.userID);
+        // Act
+        var result = service.FindOrCreateGuest("Liza R.", "liza.ramos@email.com");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(result.Guest!.userID, Is.EqualTo("G001"));
 
         using var db = testDb.NewContext();
-        Assert.Equal(6, db.Users.Count());   // nobody new was added
+        Assert.That(db.Users.Count(), Is.EqualTo(6));   // nobody new was added
     }
 
-    [Theory]
-    [InlineData("maria.santos@email.com")]   // member
-    [InlineData("paolo.mendoza@email.com")]  // officer
-    [InlineData("rafael.garcia@email.com")]  // developer
+    [TestCase("maria.santos@email.com")]   // member
+    [TestCase("paolo.mendoza@email.com")]  // officer
+    [TestCase("rafael.garcia@email.com")]  // developer
     public void FindOrCreateGuest_RejectsEmailOfRegisteredAccount(string email)
     {
-        var result = CreateService().FindOrCreateGuest("Someone", email);
+        // Arrange
+        var service = CreateService();
 
-        Assert.False(result.Succeeded);
-        Assert.Equal("This email belongs to a registered account. Please log in instead.", result.Message);
-        Assert.Null(result.Guest);
+        // Act
+        var result = service.FindOrCreateGuest("Someone", email);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Message, Is.EqualTo("This email belongs to a registered account. Please log in instead."));
+        Assert.That(result.Guest, Is.Null);
     }
 
-    [Theory]
-    [InlineData("", "juan@email.com")]
-    [InlineData("   ", "juan@email.com")]
-    [InlineData(null, "juan@email.com")]
-    [InlineData("Juan", "")]
-    [InlineData("Juan", null)]
+    [TestCase("", "juan@email.com")]
+    [TestCase("   ", "juan@email.com")]
+    [TestCase(null, "juan@email.com")]
+    [TestCase("Juan", "")]
+    [TestCase("Juan", null)]
     public void FindOrCreateGuest_RejectsMissingNameOrEmail(string? fullName, string? email)
     {
-        var result = CreateService().FindOrCreateGuest(fullName, email);
+        // Arrange
+        var service = CreateService();
 
-        Assert.False(result.Succeeded);
-        Assert.Equal("Please enter your full name and email (up to 100 characters each).", result.Message);
+        // Act
+        var result = service.FindOrCreateGuest(fullName, email);
+
+        // Assert
+        Assert.That(result.Succeeded, Is.False);
+        Assert.That(result.Message, Is.EqualTo("Please enter your full name and email (up to 100 characters each)."));
     }
 
-    [Fact]
+    [Test]
     public void FindOrCreateGuest_RejectsTooLongNameOrEmail()
     {
+        // Arrange
         var longText = new string('a', 101);
 
-        Assert.False(CreateService().FindOrCreateGuest(longText, "juan@email.com").Succeeded);
-        Assert.False(CreateService().FindOrCreateGuest("Juan", longText + "@email.com").Succeeded);
-        Assert.True(CreateService().FindOrCreateGuest(new string('a', 100), "juan@email.com").Succeeded);
+        // Act
+        var longName = CreateService().FindOrCreateGuest(longText, "juan@email.com");
+        var longEmail = CreateService().FindOrCreateGuest("Juan", longText + "@email.com");
+        var exactly100 = CreateService().FindOrCreateGuest(new string('a', 100), "juan@email.com");
+
+        // Assert
+        Assert.That(longName.Succeeded, Is.False);
+        Assert.That(longEmail.Succeeded, Is.False);
+        Assert.That(exactly100.Succeeded, Is.True);
     }
 
-    [Fact]
+    [Test]
     public void NewGuest_CanThenJoinAnEvent()
     {
+        // Arrange
         var guest = CreateService().FindOrCreateGuest("Juan Dela Cruz", "juan@email.com").Guest!;
 
+        // Act
         var result = CreateService().Join("E002", guest.userID, JoinType.Participant, isGuest: true);
 
-        Assert.True(result.Succeeded);
-        Assert.NotNull(FindRegistration("E002", "G002"));
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(FindRegistration("E002", "G002"), Is.Not.Null);
     }
 
-    [Theory]
-    [InlineData(new string[0], "G001")]
-    [InlineData(new[] { "U001", "U020" }, "G001")]           // member IDs are ignored
-    [InlineData(new[] { "G001" }, "G002")]
-    [InlineData(new[] { "G001", "G009", "G003" }, "G010")]   // highest + 1, not count + 1
-    [InlineData(new[] { "G001", "Gabc", "X999" }, "G002")]   // odd IDs are skipped
+    [TestCase(new string[0], "G001")]
+    [TestCase(new[] { "U001", "U020" }, "G001")]           // member IDs are ignored
+    [TestCase(new[] { "G001" }, "G002")]
+    [TestCase(new[] { "G001", "G009", "G003" }, "G010")]   // highest + 1, not count + 1
+    [TestCase(new[] { "G001", "Gabc", "X999" }, "G002")]   // odd IDs are skipped
     public void NextGuestId_IsHighestGuestNumberPlusOne(string[] existing, string expected)
     {
-        Assert.Equal(expected, EventRegistrationService.NextGuestId(existing));
+        // Arrange: the existing IDs come from the test case
+
+        // Act
+        var next = EventRegistrationService.NextGuestId(existing);
+
+        // Assert
+        Assert.That(next, Is.EqualTo(expected));
     }
 }
