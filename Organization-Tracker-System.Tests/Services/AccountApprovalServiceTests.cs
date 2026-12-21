@@ -95,4 +95,67 @@ public class AccountApprovalServiceTests
     {
         Assert.Equal(ResultStatus.NotFound, CreateService().ChangeMemberRole("U999", AccountRoles.Member).Status);
     }
+
+    // ---------- developer page: ChangeAnyRole (Rafael U020 is the developer) ----------
+
+    [Theory]
+    [InlineData("U001", AccountRoles.Officer)]     // promote a member
+    [InlineData("U001", AccountRoles.Developer)]
+    [InlineData("U010", AccountRoles.Member)]      // demote an officer
+    [InlineData("U010", AccountRoles.Developer)]
+    [InlineData("U001", AccountRoles.Member)]      // same role is fine
+    public void ChangeAnyRole_SavesTheNewRole(string userId, AccountRoles role)
+    {
+        var result = CreateService().ChangeAnyRole(userId, role, "U020");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal($"Role changed to {role}.", result.Message);
+        using var db = testDb.NewContext();
+        Assert.Equal(role, db.Users.Find(userId)!.accountRole);
+    }
+
+    [Fact]
+    public void ChangeAnyRole_CanChangeAnotherDeveloper()
+    {
+        using (var db = testDb.NewContext())
+        {
+            db.Users.Find("U010")!.accountRole = AccountRoles.Developer;
+            db.SaveChanges();
+        }
+
+        Assert.True(CreateService().ChangeAnyRole("U010", AccountRoles.Officer, "U020").Succeeded);
+    }
+
+    [Theory]
+    [InlineData(AccountRoles.Member)]
+    [InlineData(AccountRoles.Officer)]
+    [InlineData(AccountRoles.Developer)]
+    public void ChangeAnyRole_CannotChangeYourOwnRole(AccountRoles role)
+    {
+        var result = CreateService().ChangeAnyRole("U020", role, "U020");
+
+        Assert.Equal(ResultStatus.Invalid, result.Status);
+        Assert.Equal("You cannot change your own role.", result.Message);
+        using var db = testDb.NewContext();
+        Assert.Equal(AccountRoles.Developer, db.Users.Find("U020")!.accountRole);
+    }
+
+    [Theory]
+    [InlineData(AccountRoles.Guest)]
+    [InlineData((AccountRoles)99)]   // a number that is not a role
+    [InlineData((AccountRoles)(-1))]
+    public void ChangeAnyRole_IsForbidden_ForGuestOrUnknownRole(AccountRoles role)
+    {
+        var result = CreateService().ChangeAnyRole("U001", role, "U020");
+
+        Assert.Equal(ResultStatus.Forbidden, result.Status);
+        using var db = testDb.NewContext();
+        Assert.Equal(AccountRoles.Member, db.Users.Find("U001")!.accountRole);
+    }
+
+    [Fact]
+    public void ChangeAnyRole_ReturnsNotFound_WhenUserDoesNotExist()
+    {
+        Assert.Equal(ResultStatus.NotFound, CreateService().ChangeAnyRole("U999", AccountRoles.Member, "U020").Status);
+    }
 }

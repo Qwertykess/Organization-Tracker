@@ -38,6 +38,22 @@ public class AccountApprovalService(SystemDbContext db) : IAccountApprovalServic
         return ServiceResult.Ok($"Role changed to {role}.");
     }
 
+    // developers can set Member, Officer or Developer for anyone except themselves
+    public ServiceResult ChangeAnyRole(string userId, AccountRoles role, string? developerId)
+    {
+        if (userId == developerId) return ServiceResult.Invalid("You cannot change your own role.");
+
+        // Guest is not a role you can give, and numbers outside the enum are not roles at all
+        if (role == AccountRoles.Guest || !Enum.IsDefined(role)) return ServiceResult.Forbidden();
+
+        var user = db.Users.Find(userId);
+        if (user == null) return ServiceResult.NotFound();
+
+        user.accountRole = role;
+        db.SaveChanges();
+        return ServiceResult.Ok($"Role changed to {role}.");
+    }
+
     private List<AccountRow> GetAccounts(AccountStatus status)
     {
         var rows = new List<AccountRow>();
