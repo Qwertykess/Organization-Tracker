@@ -22,7 +22,7 @@ public class DeveloperController(IAccountApprovalService accounts) : Controller
     {
         var result = accounts.ChangeAnyRole(id, role, User.Identity?.Name);
 
-        if (result.Status == ResultStatus.Forbidden) return BadRequest();   // Guest or a made-up role
+        if (result.Status == ResultStatus.Forbidden) return BadRequest();
         if (result.Status == ResultStatus.NotFound) return NotFound();
 
         TempData["Msg"] = result.Message;
