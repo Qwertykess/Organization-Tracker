@@ -22,6 +22,9 @@ builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddSingleton<IPasswordHasher<UserModel>, PasswordHasher<UserModel>>();
 
+// public events pages: browsing and joining (members and guests)
+builder.Services.AddScoped<IEventRegistrationService, EventRegistrationService>();
+
 // officer features (each interface has one job; see Services/Interfaces)
 builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
