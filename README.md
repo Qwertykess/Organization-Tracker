@@ -50,13 +50,17 @@ Officers can record attendance by uploading a photo of a participant's ID. The n
 
 ## Test accounts
 
-When the database has no users, the app creates three sample accounts on start-up (Development only).
+On start-up (Development only), the app fills the database with the sample dataset from `Data/SampleDataset.cs`: users, events, hosts, registrations, attendance and contributions. Rows that already exist are skipped.
 
 | Role | Email | Password |
 |---|---|---|
 | Developer | rafael.garcia@email.com | `Password123!` |
 | Officer | paolo.mendoza@email.com | `Password123!` |
 | Member | maria.santos@email.com | `Password123!` |
+| Member | carlo.reyes@email.com | `Password123!` |
+| Member | angela.cruz@email.com | `Password123!` |
+
+The sample guest, Liza Ramos (`liza.ramos@email.com`), has no account because guests don't log in.
 
 ## Notes
 
