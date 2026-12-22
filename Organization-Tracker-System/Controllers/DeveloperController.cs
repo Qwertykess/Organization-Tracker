@@ -18,6 +18,7 @@ public class DeveloperController(IAccountApprovalService accounts) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult ChangeRole(string id, AccountRoles role)
     {
         var result = accounts.ChangeAnyRole(id, role, User.Identity?.Name);

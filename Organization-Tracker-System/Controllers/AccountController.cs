@@ -11,6 +11,7 @@ public class AccountController(IAccountService accounts) : Controller
     public IActionResult Login() => View();
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> GuestLogin()
     {
         // a guest session has no user ID yet; the name and email are asked when joining an event
@@ -19,6 +20,7 @@ public class AccountController(IAccountService accounts) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(string email, string password)
     {
         var result = accounts.Login(email, password);
@@ -49,6 +51,7 @@ public class AccountController(IAccountService accounts) : Controller
     public IActionResult Register() => View();
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult Register(string fullName, string email, string password, string confirmPassword)
     {
         var result = accounts.Register(fullName, email, password, confirmPassword);
@@ -69,6 +72,7 @@ public class AccountController(IAccountService accounts) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult VerifyOtp(string email, string otp)
     {
         ViewBag.Email = (email ?? "").Trim();

@@ -30,6 +30,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult EventForm(EventItem model)
     {
         var result = events.SaveEvent(model, CurrentUserId ?? "");
@@ -49,6 +50,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult DeleteEvent(string id)
     {
         var result = events.DeleteEvent(id);
@@ -79,6 +81,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes)
     {
         var result = attendance.RecordAttendance(eventId, userId, status, notes, CurrentUserId);
@@ -89,6 +92,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult AddContribution(string eventId, string userId, string contribution)
     {
         var result = attendance.AddContribution(eventId, userId, contribution);
@@ -99,6 +103,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult RemoveContribution(string eventId, string userId, string contribution)
     {
         var result = attendance.RemoveContribution(eventId, userId, contribution);
@@ -120,6 +125,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Scan(string id, IFormFile? idImage)
     {
         var ev = events.GetEvent(id);
@@ -159,6 +165,7 @@ public class OfficerController(
     public IActionResult Pending() => View(accounts.GetPendingAccounts());
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult Accept(string id)
     {
         var result = accounts.AcceptAccount(id, CurrentUserId);
@@ -176,6 +183,7 @@ public class OfficerController(
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult ChangeRole(string id, AccountRoles role)
     {
         var result = accounts.ChangeMemberRole(id, role);

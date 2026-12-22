@@ -22,6 +22,7 @@ public class EventsController(IEventRegistrationService events) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult Join(string id, JoinType joinAs)
     {
         if (events.GetEvent(id) == null) return NotFound();
@@ -56,6 +57,7 @@ public class EventsController(IEventRegistrationService events) : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> GuestJoin(string id, string fullName, string email)
     {
         var ev = events.GetEvent(id);
