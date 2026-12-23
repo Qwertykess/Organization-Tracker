@@ -38,8 +38,9 @@ public class OfficerController(
         if (result.Status == ResultStatus.NotFound) return NotFound();
 
         TempData["Msg"] = result.Message;
+        if (result.Status == ResultStatus.Conflict) TempData["MsgType"] = "warning";
 
-        // if something is wrong we go back to the form
+        // if something is wrong we go back to the form (on a conflict it shows the latest details)
         if (!result.Succeeded)
         {
             return RedirectToAction(nameof(EventForm),
@@ -82,12 +83,13 @@ public class OfficerController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes)
+    public IActionResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes, Guid version)
     {
-        var result = attendance.RecordAttendance(eventId, userId, status, notes, CurrentUserId);
+        var result = attendance.RecordAttendance(eventId, userId, status, notes, version, CurrentUserId);
         if (result.Status == ResultStatus.NotFound) return NotFound();
 
         TempData["Msg"] = result.Message;
+        if (result.Status == ResultStatus.Conflict) TempData["MsgType"] = "warning";
         return RedirectToAction(nameof(AttendanceRecord), new { id = eventId });
     }
 

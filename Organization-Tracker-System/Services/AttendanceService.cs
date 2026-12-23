@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.ViewModels;
@@ -27,6 +28,7 @@ public class AttendanceService(SystemDbContext db) : IAttendanceService
             {
                 row.status = attendance.attendanceStatus;
                 row.notes = attendance.officerNotes;
+                row.version = attendance.version;
             }
 
             row.contributions = db.Contribution
@@ -70,18 +72,44 @@ public class AttendanceService(SystemDbContext db) : IAttendanceService
         return scanned;
     }
 
-    public ServiceResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes, string? officerId)
+    // version: the row's version when the officer opened the page (Guid.Empty if nothing was recorded yet)
+    public ServiceResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes, Guid version, string? officerId)
     {
         if (db.Registration.Find(userId, eventId) == null) return ServiceResult.NotFound();
 
+        // another officer recorded this person after the page was opened
+        var existing = db.Attendance.Find(userId, eventId);
+        if ((existing?.version ?? Guid.Empty) != version) return AttendanceConflict(userId);
+
         var attendance = GetOrCreateAttendance(userId, eventId);
+        bool isNew = existing == null;
+
         attendance.attendanceStatus = status;
         attendance.officerNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         attendance.recordedBy = officerId;
         attendance.dateRecorded = DateOnly.FromDateTime(DateTime.Today);
+        attendance.version = Guid.NewGuid();
 
-        db.SaveChanges();
+        try
+        {
+            db.SaveChanges();
+        }
+        // concurrency: the row changed after it was loaded above.
+        // isNew: another officer added the same row at the same moment (duplicate key).
+        catch (DbUpdateException ex) when (ex is DbUpdateConcurrencyException || isNew)
+        {
+            return AttendanceConflict(userId);
+        }
+
         return ServiceResult.Ok("Attendance saved.");
+    }
+
+    private ServiceResult AttendanceConflict(string userId)
+    {
+        var name = db.Users.Find(userId)?.fullName ?? userId;
+        return ServiceResult.Conflict(
+            $"Another officer changed {name}'s attendance while you had this page open. " +
+            "The latest value is shown below: save again if it still needs changing.");
     }
 
     public ServiceResult RecordScannedAttendance(string eventId, string userId, string imageFileId, string detectedName, string? officerId)
@@ -96,8 +124,17 @@ public class AttendanceService(SystemDbContext db) : IAttendanceService
         attendance.recordedBy = officerId;
         attendance.dateRecorded = DateOnly.FromDateTime(DateTime.Today);
         attendance.officerNotes ??= "Verified via ID (OCR)";
+        attendance.version = Guid.NewGuid();   // pages opened before this scan will get the warning
 
-        db.SaveChanges();
+        try
+        {
+            db.SaveChanges();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return AttendanceConflict(userId);
+        }
+
         return ServiceResult.Ok("Attendance saved.");
     }
 

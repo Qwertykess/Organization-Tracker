@@ -9,7 +9,7 @@
 <a class="btn btn-brand btn-sm mb-3" asp-action="Scan" asp-route-id="@eventId">Scan an ID</a>
 @if (TempData["Msg"] != null)
 {
-    <div class="alert alert-info">@TempData["Msg"]</div>
+    <div class="alert alert-@(TempData["MsgType"] ?? "info")">@TempData["Msg"]</div>
 }
 <table class="table bg-white shadow-sm align-middle">
     <thead class="table-light"><tr><th>Name</th><th>Joined as</th><th>Attendance and notes</th><th>Contributions</th></tr></thead>
@@ -23,6 +23,7 @@
                     <form asp-action="RecordAttendance" method="post" class="d-flex gap-2">
                         <input type="hidden" name="eventId" value="@eventId" />
                         <input type="hidden" name="userId" value="@r.userID" />
+                        <input type="hidden" name="version" value="@r.version" />
                         <select name="status" class="form-select form-select-sm" style="width:auto">
                             @foreach (var s in Enum.GetValues<AttendanceStatus>())
                             {

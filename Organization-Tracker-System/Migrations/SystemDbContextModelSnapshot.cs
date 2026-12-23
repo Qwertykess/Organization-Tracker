@@ -56,6 +56,11 @@ namespace Organization_Tracker_System.Migrations
                         .HasColumnType("nvarchar(10)")
                         .HasColumnName("Recorded_By");
 
+                    b.Property<Guid>("version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Version");
+
                     b.HasKey("userID", "eventID");
 
                     b.HasIndex("imageFileID");
@@ -147,6 +152,11 @@ namespace Organization_Tracker_System.Migrations
                     b.Property<TimeOnly>("startTime")
                         .HasColumnType("TIME")
                         .HasColumnName("Start_Time");
+
+                    b.Property<Guid>("version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("Version");
 
                     b.Property<int>("volunteerSlots")
                         .HasColumnType("int")

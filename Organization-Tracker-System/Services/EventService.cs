@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.ViewModels;
@@ -52,6 +53,9 @@ public class EventService(SystemDbContext db) : IEventService
             // EDIT
             ev = db.Events.Find(model.eventID);
             if (ev == null) return ServiceResult.NotFound();
+
+            // another officer saved this event after this form was opened
+            if (ev.version != model.version) return EventConflict;
         }
 
         ev.eventName = model.eventName.Trim();
@@ -62,11 +66,23 @@ public class EventService(SystemDbContext db) : IEventService
         ev.endTime = model.endTime;
         ev.participantSlots = model.participantSlots;
         ev.volunteerSlots = model.volunteerSlots;
+        ev.version = Guid.NewGuid();   // always changes, even if only the hosts were edited
 
         // hosts: remove the old ones, save, then add the new list
         var oldHosts = db.HostedEvents.Where(h => h.eventID == ev.eventID).ToList();
         db.HostedEvents.RemoveRange(oldHosts);
-        db.SaveChanges();
+
+        // This first save also updates the event. EF only updates the row if its version is
+        // still the one loaded above; if another officer saved in between, it throws instead
+        // and nothing is saved.
+        try
+        {
+            db.SaveChanges();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return EventConflict;
+        }
 
         foreach (var name in model.hosts.Distinct())
         {
@@ -76,6 +92,10 @@ public class EventService(SystemDbContext db) : IEventService
 
         return ServiceResult.Ok("Event saved.");
     }
+
+    private static ServiceResult EventConflict => ServiceResult.Conflict(
+        "Another officer changed this event while you were editing it. " +
+        "The latest details are shown below: make your changes again and save.");
 
     public ServiceResult DeleteEvent(string id)
     {
@@ -130,6 +150,7 @@ public class EventService(SystemDbContext db) : IEventService
             endTime = e.endTime,
             participantSlots = e.participantSlots,
             volunteerSlots = e.volunteerSlots,
+            version = e.version,
             hosts = db.HostedEvents.Where(h => h.eventID == e.eventID).Select(h => h.hostName).ToList(),
             Participants = db.Registration.Count(r => r.eventID == e.eventID && r.joinType == JoinType.Participant),
             Volunteers = db.Registration.Count(r => r.eventID == e.eventID && r.joinType == JoinType.Volunteer)

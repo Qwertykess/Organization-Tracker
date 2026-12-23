@@ -27,6 +27,11 @@ public class AttendanceModel
     public string? recordedBy { get; set; }
     public DateOnly? dateRecorded { get; set; }
 
+    // Gets a new value every time attendance is recorded, so two officers
+    // saving the same person at once cannot overwrite each other without a warning.
+    [ConcurrencyCheck]
+    public Guid version { get; set; }
+
     // Declaration of Foreign Keys
     public RegistrationModel? registration { get; set; }
     public IDUploadModel? imageID { get; set; }

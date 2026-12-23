@@ -73,6 +73,7 @@ public class SystemDbContext : DbContext
 
             entity.Property(e => e.participantSlots).HasColumnName("Participant_Slots");
             entity.Property(e => e.volunteerSlots).HasColumnName("Volunteer_Slots");
+            entity.Property(e => e.version).HasColumnName("Version");
 
             entity.HasOne(e => e.officer).WithMany().HasForeignKey(e => e.createdBy).OnDelete(DeleteBehavior.Restrict);
         });
@@ -125,6 +126,7 @@ public class SystemDbContext : DbContext
             entity.Property(e => e.dateRecorded).HasColumnName("Date_Recorded").HasColumnType("DATE");
 
             entity.Property(e => e.officerNotes).HasColumnName("Officer_Notes");
+            entity.Property(e => e.version).HasColumnName("Version");
 
             entity.HasOne(e => e.registration).WithOne(r => r.attendance).HasForeignKey<AttendanceModel>(e => new { e.userID, e.eventID });
             entity.HasOne(e => e.imageID).WithMany().HasForeignKey(e => e.imageFileID);

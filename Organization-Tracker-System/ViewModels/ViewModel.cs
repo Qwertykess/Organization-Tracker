@@ -18,6 +18,9 @@ public class EventItem
 
     public List<string> hosts { get; set; } = new();
 
+    // the event's version when the form was opened (sent back in a hidden field)
+    public Guid version { get; set; }
+
     public int Participants { get; set; }
     public int Volunteers { get; set; }
     public int ParticipantsLeft => participantSlots - Participants;

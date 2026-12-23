@@ -6,6 +6,7 @@
 <p class="page-sub">Fill in the details, then save.</p>
 <form asp-action="EventForm" method="post" class="card p-4" style="max-width:660px">
     <input type="hidden" asp-for="eventID" />
+    <input type="hidden" asp-for="version" />
     <div class="mb-3"><label class="form-label">Event name</label><input asp-for="eventName" class="form-control" required /></div>
     <div class="mb-3"><label class="form-label">Description</label><textarea asp-for="eventDescription" class="form-control" rows="3"></textarea></div>
     <div class="mb-3"><label class="form-label">Hosts</label><input asp-for="HostsCsv" class="form-control" placeholder="Separate names with commas" /></div>

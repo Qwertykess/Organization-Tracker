@@ -77,7 +77,7 @@ public class AttendanceServiceTests
         var service = CreateService();
 
         // Act
-        var result = service.RecordAttendance("E002", "U001", AttendanceStatus.Present, "  Arrived early  ", "U010");
+        var result = service.RecordAttendance("E002", "U001", AttendanceStatus.Present, "  Arrived early  ", Guid.Empty, "U010");
 
         // Assert
         Assert.That(result.Succeeded, Is.True);
@@ -98,7 +98,7 @@ public class AttendanceServiceTests
         var service = CreateService();
 
         // Act
-        service.RecordAttendance("E001", "U003", AttendanceStatus.Present, notes, "U010");
+        service.RecordAttendance("E001", "U003", AttendanceStatus.Present, notes, Guid.Empty, "U010");
 
         // Assert
         using var db = testDb.NewContext();
@@ -112,10 +112,105 @@ public class AttendanceServiceTests
         var service = CreateService();
 
         // Act
-        var result = service.RecordAttendance("E002", "U002", AttendanceStatus.Present, null, "U010");
+        var result = service.RecordAttendance("E002", "U002", AttendanceStatus.Present, null, Guid.Empty, "U010");
 
         // Assert
         Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
+    }
+
+    // ---------- two officers saving the same person ----------
+
+    // the version a page shows for this person right now
+    private Guid VersionOnPage(string eventId, string userId) =>
+        CreateService().GetAttendanceRows(eventId).Single(r => r.userID == userId).version;
+
+    [Test]
+    public void RecordAttendance_ReturnsConflict_WhenAnotherOfficerSavedFirst()
+    {
+        // Arrange: Paolo (U010) and Rafael (U020) both open Angela's (U003) row for E001
+        var versionPaoloSaw = VersionOnPage("E001", "U003");
+        var versionRafaelSaw = VersionOnPage("E001", "U003");
+        CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Present, "Came late", versionPaoloSaw, "U010");
+
+        // Act: Rafael saves from his old page
+        var result = CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Absent, null, versionRafaelSaw, "U020");
+
+        // Assert: Rafael is warned and Paolo's save is kept
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        Assert.That(result.Message, Does.StartWith("Another officer changed Angela Cruz's attendance"));
+        using var db = testDb.NewContext();
+        var a = db.Attendance.Find("U003", "E001")!;
+        Assert.That(a.attendanceStatus, Is.EqualTo(AttendanceStatus.Present));
+        Assert.That(a.officerNotes, Is.EqualTo("Came late"));
+        Assert.That(a.recordedBy, Is.EqualTo("U010"));
+    }
+
+    [Test]
+    public void RecordAttendance_ReturnsConflict_WhenAnotherOfficerRecordedThePersonFirst()
+    {
+        // Arrange: nothing is recorded yet for Maria (U001) at E002, so both pages show an empty version
+        Assert.That(VersionOnPage("E002", "U001"), Is.EqualTo(Guid.Empty));
+        CreateService().RecordAttendance("E002", "U001", AttendanceStatus.Present, null, Guid.Empty, "U010");
+
+        // Act
+        var result = CreateService().RecordAttendance("E002", "U001", AttendanceStatus.Absent, null, Guid.Empty, "U020");
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        using var db = testDb.NewContext();
+        Assert.That(db.Attendance.Find("U001", "E002")!.attendanceStatus, Is.EqualTo(AttendanceStatus.Present));
+    }
+
+    [Test]
+    public void RecordAttendance_ReturnsConflict_WhenAnIdScanHappenedAfterThePageWasOpened()
+    {
+        // Arrange
+        var versionOnPage = VersionOnPage("E001", "U003");
+        CreateService().RecordScannedAttendance("E001", "U003", "E001_U003.png", "ANGELA CRUZ", "U010");
+
+        // Act
+        var result = CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Absent, null, versionOnPage, "U020");
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        using var db = testDb.NewContext();
+        Assert.That(db.Attendance.Find("U003", "E001")!.attendanceStatus, Is.EqualTo(AttendanceStatus.Present));
+    }
+
+    [Test]
+    public void RecordAttendance_Succeeds_AfterReloadingThePage()
+    {
+        // Arrange: someone else saved, then the officer reloads and sees the new version
+        CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Present, null, VersionOnPage("E001", "U003"), "U010");
+        var newVersion = VersionOnPage("E001", "U003");
+
+        // Act
+        var result = CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Absent, "Left early", newVersion, "U020");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        using var db = testDb.NewContext();
+        var a = db.Attendance.Find("U003", "E001")!;
+        Assert.That(a.attendanceStatus, Is.EqualTo(AttendanceStatus.Absent));
+        Assert.That(a.version, Is.Not.EqualTo(newVersion));   // every save gives a new version
+    }
+
+    [Test]
+    public void RecordAttendance_ReturnsConflict_WhenAnotherSaveLandsBetweenLoadingAndSaving()
+    {
+        // Arrange: Rafael's request has already loaded Angela's row...
+        using var rafaelDb = testDb.NewContext();
+        var versionRafaelSaw = rafaelDb.Attendance.Find("U003", "E001")!.version;
+        // ...then Paolo's save lands before Rafael's request saves
+        CreateService().RecordAttendance("E001", "U003", AttendanceStatus.Present, null, versionRafaelSaw, "U010");
+
+        // Act: the version check passes on Rafael's stale copy, so the database has to catch it
+        var result = new AttendanceService(rafaelDb).RecordAttendance("E001", "U003", AttendanceStatus.Absent, null, versionRafaelSaw, "U020");
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        using var db = testDb.NewContext();
+        Assert.That(db.Attendance.Find("U003", "E001")!.recordedBy, Is.EqualTo("U010"));
     }
 
     [Test]

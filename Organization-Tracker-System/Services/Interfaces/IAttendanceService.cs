@@ -9,7 +9,7 @@ public interface IAttendanceService
     List<AttendanceRowModel> GetAttendanceRows(string eventId);
     List<ScanRowModel> GetRecentScans(int count = 20);
 
-    ServiceResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes, string? officerId);
+    ServiceResult RecordAttendance(string eventId, string userId, AttendanceStatus status, string? notes, Guid version, string? officerId);
     ServiceResult RecordScannedAttendance(string eventId, string userId, string imageFileId, string detectedName, string? officerId);
 
     ServiceResult AddContribution(string eventId, string userId, string? contribution);

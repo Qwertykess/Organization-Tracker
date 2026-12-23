@@ -30,6 +30,11 @@ public class EventModel
     [Range(0,1023)]
     public int volunteerSlots { get; set; }
 
+    // Gets a new value on every save. If it changed after an officer opened the form,
+    // someone else saved first, so that officer's save is refused with a warning.
+    [ConcurrencyCheck]
+    public Guid version { get; set; }
+
     // Declaration of Foreign Keys
     public UserModel? officer { get; set; }
 

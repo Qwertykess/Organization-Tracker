@@ -11,4 +11,7 @@ public class AttendanceRowModel
     public AttendanceStatus status { get; set; } = AttendanceStatus.Not_Yet_Recorded;
     public string? notes { get; set; }
     public List<string> contributions { get; set; } = new();
+
+    // the attendance row's version when the page was opened (empty if nothing is recorded yet)
+    public Guid version { get; set; }
 }

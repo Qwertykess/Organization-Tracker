@@ -67,7 +67,7 @@
     <main class="container py-4">
         @if (TempData["Msg"] != null)
         {
-            <div class="alert alert-success alert-dismissible fade show">@TempData["Msg"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
+            <div class="alert alert-@(TempData["MsgType"] ?? "success") alert-dismissible fade show">@TempData["Msg"]<button class="btn-close" data-bs-dismiss="alert"></button></div>
         }
         @RenderBody()
     </main>

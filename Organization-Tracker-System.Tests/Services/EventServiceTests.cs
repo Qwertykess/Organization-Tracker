@@ -175,6 +175,103 @@ public class EventServiceTests
         Assert.That(result.Status, Is.EqualTo(ResultStatus.NotFound));
     }
 
+    [Test]
+    public void SaveEvent_Edit_KeepsHostsThatAreStillListed()
+    {
+        // Arrange: E001 has Paolo Mendoza and Bea Villanueva
+        var model = CreateService().GetEvent("E001")!;
+        model.hosts = ["Paolo Mendoza", "New Host"];
+
+        // Act
+        var result = CreateService().SaveEvent(model, "U010");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        using var db = testDb.NewContext();
+        Assert.That(db.HostedEvents.Where(h => h.eventID == "E001").Select(h => h.hostName).Order(),
+            Is.EqualTo(new[] { "New Host", "Paolo Mendoza" }));
+    }
+
+    // ---------- two officers editing the same event ----------
+
+    [Test]
+    public void SaveEvent_Edit_ReturnsConflict_WhenAnotherOfficerSavedFirst()
+    {
+        // Arrange: two officers open the edit form for E001
+        var paoloForm = CreateService().GetEvent("E001")!;
+        var rafaelForm = CreateService().GetEvent("E001")!;
+        paoloForm.eventName = "Paolo's Name";
+        rafaelForm.eventName = "Rafael's Name";
+        CreateService().SaveEvent(paoloForm, "U010");
+
+        // Act: Rafael saves the form he opened before Paolo's save
+        var result = CreateService().SaveEvent(rafaelForm, "U020");
+
+        // Assert: Rafael is warned and Paolo's save is kept
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        Assert.That(result.Message, Does.StartWith("Another officer changed this event"));
+        using var db = testDb.NewContext();
+        Assert.That(db.Events.Find("E001")!.eventName, Is.EqualTo("Paolo's Name"));
+    }
+
+    [Test]
+    public void SaveEvent_Edit_ReturnsConflict_WhenTheOtherOfficerOnlyChangedHosts()
+    {
+        // Arrange
+        var paoloForm = CreateService().GetEvent("E001")!;
+        var rafaelForm = CreateService().GetEvent("E001")!;
+        paoloForm.hosts = ["Only Paolo"];
+        CreateService().SaveEvent(paoloForm, "U010");
+
+        // Act
+        var result = CreateService().SaveEvent(rafaelForm, "U020");
+
+        // Assert: Paolo's host list is not overwritten by Rafael's old one
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        using var db = testDb.NewContext();
+        Assert.That(db.HostedEvents.Where(h => h.eventID == "E001").Select(h => h.hostName), Is.EqualTo(new[] { "Only Paolo" }));
+    }
+
+    [Test]
+    public void SaveEvent_Edit_Succeeds_AfterReloadingTheForm()
+    {
+        // Arrange
+        var firstForm = CreateService().GetEvent("E001")!;
+        CreateService().SaveEvent(firstForm, "U010");
+        var reloadedForm = CreateService().GetEvent("E001")!;
+        reloadedForm.eventName = "Second Save";
+
+        // Act
+        var result = CreateService().SaveEvent(reloadedForm, "U020");
+
+        // Assert
+        Assert.That(result.Succeeded, Is.True);
+        Assert.That(reloadedForm.version, Is.Not.EqualTo(firstForm.version));   // every save gives a new version
+        using var db = testDb.NewContext();
+        Assert.That(db.Events.Find("E001")!.eventName, Is.EqualTo("Second Save"));
+    }
+
+    [Test]
+    public void SaveEvent_Edit_ReturnsConflict_WhenAnotherSaveLandsBetweenLoadingAndSaving()
+    {
+        // Arrange: Rafael's request has already loaded E001...
+        using var rafaelDb = testDb.NewContext();
+        var rafaelForm = new EventService(rafaelDb).GetEvent("E001")!;
+        rafaelForm.eventName = "Rafael's Name";
+        // ...then Paolo's save lands before Rafael's request saves
+        var paoloForm = CreateService().GetEvent("E001")!;
+        paoloForm.eventName = "Paolo's Name";
+        CreateService().SaveEvent(paoloForm, "U010");
+
+        // Act: the version check passes on Rafael's stale copy, so the database has to catch it
+        var result = new EventService(rafaelDb).SaveEvent(rafaelForm, "U020");
+
+        // Assert
+        Assert.That(result.Status, Is.EqualTo(ResultStatus.Conflict));
+        using var db = testDb.NewContext();
+        Assert.That(db.Events.Find("E001")!.eventName, Is.EqualTo("Paolo's Name"));
+    }
+
     private static readonly object[] InvalidEvents =
     [
         //            name,   start, end, participant slots, volunteer slots
