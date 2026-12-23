@@ -7,7 +7,7 @@
     --soft: #e4dcff;
 }
 
-/* BACKGROUND */
+
 .home-page {
     color: #fff;
     font-family: Nunito, sans-serif;
@@ -25,7 +25,7 @@
         color: var(--soft) !important;
     }
 
-    /* LOGO */
+   
     .home-page .navbar-brand {
         display: flex;
         align-items: center;
@@ -40,7 +40,7 @@
             background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='24' cy='24' r='24' fill='%23b9e05b'/%3E%3Cpath d='M13 22a11 11 0 0 1 19-6M35 26a11 11 0 0 1-19 6M32 9v7h-7M16 39v-7h7' stroke='%231d1250' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='24' r='4' fill='%231d1250'/%3E%3C/svg%3E") center / contain no-repeat;
         }
 
-/* GRID FLOOR */
+
 .grid-floor {
     position: fixed;
     left: 0;
@@ -84,7 +84,7 @@
     }
 }
 
-/* PLANETS */
+
 .planet {
     position: absolute;
     z-index: -1;
@@ -129,7 +129,7 @@
     box-shadow: inset -9px -10px 16px rgba(30,0,90,.4), 0 0 30px rgba(138,92,240,.45);
 }
 
-/* HERO */
+
 .hero {
     display: flex;
     flex-direction: column;
@@ -187,7 +187,7 @@
         filter: brightness(1.1);
     }
 
-/* MASCOT */
+
 .cartoon {
     justify-self: end;
     align-self: end;
@@ -211,7 +211,7 @@
     }
 }
 
-/* ORG CHART */
+
 .connected {
     display: flex;
     flex-direction: column;
