@@ -3,7 +3,7 @@ using System.Net.Mail;
 
 namespace Organization_Tracker_System.Services;
 
-public class EmailSender(IConfiguration config)
+public class EmailSender(IConfiguration config) : IEmailSender
 {
     public void SendOtp(string toEmail, string code)
     {

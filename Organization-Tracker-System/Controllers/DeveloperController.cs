@@ -1,64 +1,36 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Data;
-using Organization_Tracker_System.Models;
 using Organization_Tracker_System.Models.Enums;
-using Organization_Tracker_System.ViewModels;
-using Microsoft.AspNetCore.Authorization;
+using Organization_Tracker_System.Services;
 
 namespace Organization_Tracker_System.Controllers;
 
+// Only handles the web part (pages, redirects). The role rules are in AccountApprovalService.
 [Authorize(Roles = "Developer")]
-public class DeveloperController(SystemDbContext db) : Controller
+public class DeveloperController(IAccountApprovalService accounts) : Controller
 {
     public IActionResult Roles()
     {
-        var accountList = new List<AccountRow>();
-
-        var accounts = db.UserAccount
-            .Where(a => a.accountStatus == AccountStatus.Accepted)
-            .ToList();
-
-        foreach (var account in accounts)
-        {
-            var user = db.Users.Find(account.userID);
-            if (user == null) continue;
-
-            accountList.Add(new AccountRow
-            {
-                userID = user.userID,
-                fullName = user.fullName,
-                emailAddress = user.emailAddress,
-                accountRole = user.accountRole,
-                accountStatus = account.accountStatus
-            });
-        }
-
         ViewBag.IsDev = true;
         ViewBag.CurrentUserId = User.Identity?.Name;
-        return View("~/Views/Shared/Roles.cshtml", accountList);
+        return View("~/Views/Shared/Roles.cshtml", accounts.GetAcceptedAccounts());
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public IActionResult ChangeRole(string id, AccountRoles role)
     {
-        if (id == User.Identity?.Name)
-        {
-            TempData["Msg"] = "You cannot change your own role.";
-            return RedirectToAction(nameof(Roles));
-        }
+        var result = accounts.ChangeAnyRole(id, role, User.Identity?.Name);
 
-        if (role == AccountRoles.Guest) return BadRequest();
+        if (result.Status == ResultStatus.Forbidden) return BadRequest();
+        if (result.Status == ResultStatus.NotFound) return NotFound();
 
-        var user = db.Users.Find(id);
-        if (user == null) return NotFound();
-
-        user.accountRole = role;
-        db.SaveChanges();
-
-        TempData["Msg"] = $"Role changed to {role}.";
+        TempData["Msg"] = result.Message;
         return RedirectToAction(nameof(Roles));
     }
 
+    // shows the table layout from Data/DBProperties.cs (fixed data, no database query)
     public IActionResult Database(string? table)
     {
         if (table == null || !DBProperties.Tables.ContainsKey(table))

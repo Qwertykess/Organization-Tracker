@@ -17,7 +17,22 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<SystemDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-builder.Services.AddScoped<EmailSender>();
+// accounts: login, register, email verification
+builder.Services.AddScoped<IAccountService, AccountService>();
+builder.Services.AddScoped<IEmailSender, EmailSender>();
+builder.Services.AddSingleton<IPasswordHasher<UserModel>, PasswordHasher<UserModel>>();
+
+// public events pages: browsing and joining (members and guests)
+builder.Services.AddScoped<IEventRegistrationService, EventRegistrationService>();
+
+// officer features (each interface has one job; see Services/Interfaces)
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IMemberService, MemberService>();
+builder.Services.AddScoped<IAccountApprovalService, AccountApprovalService>();
+builder.Services.AddScoped<IIdScanService, IdScanService>();
+builder.Services.AddSingleton<IIdImageStore, LocalIdImageStore>();
+builder.Services.AddSingleton<IOcrReader, OcrReader>();   // singleton: the OCR model is loaded once and reused
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>

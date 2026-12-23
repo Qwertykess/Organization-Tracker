@@ -4,7 +4,7 @@ using Organization_Tracker_System.Models;
 
 namespace Organization_Tracker_System.Controllers;
 
-public class HomeController(SystemDbContext db) : Controller
+public class HomeController : Controller
 {
     public IActionResult Index() => View();
 
