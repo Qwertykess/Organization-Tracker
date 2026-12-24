@@ -5,19 +5,56 @@
 <h2 class="mb-1">@ViewData["Title"]</h2>
 <p class="page-sub">Fill in the details, then save.</p>
 <form asp-action="EventForm" method="post" class="card p-4" style="max-width:660px">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
     <input type="hidden" asp-for="eventID" />
-    <div class="mb-3"><label class="form-label">Event name</label><input asp-for="eventName" class="form-control" required /></div>
-    <div class="mb-3"><label class="form-label">Description</label><textarea asp-for="eventDescription" class="form-control" rows="3"></textarea></div>
-    <div class="mb-3"><label class="form-label">Hosts</label><input asp-for="HostsCsv" class="form-control" placeholder="Separate names with commas" /></div>
-    <div class="row">
-        <div class="col-md-4 mb-3"><label class="form-label">Date</label><input asp-for="eventDate" type="date" class="form-control" required /></div>
-        <div class="col-md-4 mb-3"><label class="form-label">Start time</label><input asp-for="startTime" type="time" class="form-control" required /></div>
-        <div class="col-md-4 mb-3"><label class="form-label">End time</label><input asp-for="endTime" type="time" class="form-control" required /></div>
+    <div class="mb-3">
+        <label asp-for="eventName" class="form-label"></label>
+        <input asp-for="eventName" class="form-control" />
+        <span asp-validation-for="eventName"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="eventDescription" class="form-label"></label>
+        <textarea asp-for="eventDescription" class="form-control" rows="3"></textarea>
+    </div>
+    <div class="mb-3">
+        <label asp-for="HostsCsv" class="form-label"></label>
+        <input asp-for="HostsCsv" class="form-control" placeholder="Separate names with commas" />
     </div>
     <div class="row">
-        <div class="col-md-4 mb-3"><label class="form-label">Participant slots</label><input asp-for="participantSlots" type="number" min="0" class="form-control" /></div>
-        <div class="col-md-4 mb-3"><label class="form-label">Volunteer slots</label><input asp-for="volunteerSlots" type="number" min="0" class="form-control" /></div>
-        <div class="col-md-4 mb-3"><label class="form-label">Registration</label><select asp-for="eventStatus" asp-items="Html.GetEnumSelectList<EventStatus>()" class="form-select"></select></div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="eventDate" class="form-label"></label>
+            <input asp-for="eventDate" type="date" class="form-control" />
+            <span asp-validation-for="eventDate"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="startTime" class="form-label"></label>
+            <input asp-for="startTime" type="time" class="form-control" />
+            <span asp-validation-for="startTime"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="endTime" class="form-label"></label>
+            <input asp-for="endTime" type="time" class="form-control" />
+            <span asp-validation-for="endTime"></span>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label asp-for="participantSlots" class="form-label"></label>
+            <input asp-for="participantSlots" type="number" class="form-control" />
+            <span asp-validation-for="participantSlots"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="volunteerSlots" class="form-label"></label>
+            <input asp-for="volunteerSlots" type="number" class="form-control" />
+            <span asp-validation-for="volunteerSlots"></span>
+        </div>
+        <div class="col-md-4 mb-3">
+            <label asp-for="eventStatus" class="form-label"></label>
+            <select asp-for="eventStatus" asp-items="Html.GetEnumSelectList<EventStatus>()" class="form-select"></select>
+        </div>
     </div>
     <div class="d-flex gap-2"><button class="btn btn-brand">Save</button><a class="btn btn-outline-secondary" asp-action="Events">Cancel</a></div>
 </form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

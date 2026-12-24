@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.Services;
+using Organization_Tracker_System.ViewModels;
 
 namespace Organization_Tracker_System.Controllers;
 
@@ -21,20 +22,22 @@ public class AccountController(IAccountService accounts) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string email, string password)
+    public async Task<IActionResult> Login(LoginViewModel model)
     {
-        var result = accounts.Login(email, password);
+        if (!ModelState.IsValid) return View(model);
+
+        var result = accounts.Login(model.Email, model.Password);
 
         if (result.Outcome == LoginOutcome.EmailNotVerified)
         {
             TempData["Msg"] = result.Message;
-            return RedirectToAction(nameof(VerifyOtp), new { email = email?.Trim() });
+            return RedirectToAction(nameof(VerifyOtp), new { email = model.Email?.Trim() });
         }
 
         if (!result.Succeeded)
         {
-            ViewBag.Error = result.Message;
-            return View();
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
         }
 
         var user = result.User!;
@@ -52,37 +55,40 @@ public class AccountController(IAccountService accounts) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Register(string fullName, string email, string password, string confirmPassword)
+    public IActionResult Register(RegisterViewModel model)
     {
-        var result = accounts.Register(fullName, email, password, confirmPassword);
+        if (!ModelState.IsValid) return View(model);
+
+        var result = accounts.Register(model.FullName, model.Email, model.Password, model.ConfirmPassword);
 
         if (!result.Succeeded)
         {
-            ViewBag.Error = result.Message;
-            return View();
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
         }
 
-        return RedirectToAction(nameof(VerifyOtp), new { email = email?.Trim() });
+        return RedirectToAction(nameof(VerifyOtp), new { email = model.Email?.Trim() });
     }
 
     public IActionResult VerifyOtp(string? email)
     {
-        ViewBag.Email = email ?? "";
-        return View();
+        return View(new VerifyOtpViewModel { Email = email ?? "" });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult VerifyOtp(string email, string otp)
+    public IActionResult VerifyOtp(VerifyOtpViewModel model)
     {
-        ViewBag.Email = (email ?? "").Trim();
+        model.Email = (model.Email ?? "").Trim();
 
-        var result = accounts.VerifyOtp(email, otp);
+        if (!ModelState.IsValid) return View(model);
+
+        var result = accounts.VerifyOtp(model.Email, model.Otp);
 
         if (result.Outcome == OtpOutcome.Failed)
         {
-            ViewBag.Error = result.Message;
-            return View();
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
         }
 
         // verified now, or already verified before: either way, go log in

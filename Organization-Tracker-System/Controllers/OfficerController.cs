@@ -33,19 +33,20 @@ public class OfficerController(
     [ValidateAntiForgeryToken]
     public IActionResult EventForm(EventItem model)
     {
+        // if something is wrong we go back to the form
+        if (!ModelState.IsValid) return View(model);
+
         var result = events.SaveEvent(model, CurrentUserId ?? "");
 
         if (result.Status == ResultStatus.NotFound) return NotFound();
 
-        TempData["Msg"] = result.Message;
-
-        // if something is wrong we go back to the form
         if (!result.Succeeded)
         {
-            return RedirectToAction(nameof(EventForm),
-                new { id = string.IsNullOrEmpty(model.eventID) ? null : model.eventID });
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
         }
 
+        TempData["Msg"] = result.Message;
         return RedirectToAction(nameof(Events));
     }
 

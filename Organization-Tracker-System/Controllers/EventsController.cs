@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Organization_Tracker_System.Models.Enums;
 using Organization_Tracker_System.Services;
+using Organization_Tracker_System.ViewModels;
 
 namespace Organization_Tracker_System.Controllers;
 
@@ -51,32 +52,31 @@ public class EventsController(IEventRegistrationService events) : Controller
         var ev = events.GetEvent(id);
         if (ev == null) return NotFound();
 
-        ViewBag.EventID = ev.eventID;
-        ViewBag.EventName = ev.eventName;
-        return View();
+        return View(new GuestJoinViewModel { EventID = ev.eventID, EventName = ev.eventName });
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> GuestJoin(string id, string fullName, string email)
+    public async Task<IActionResult> GuestJoin(GuestJoinViewModel model)
     {
-        var ev = events.GetEvent(id);
+        var ev = events.GetEvent(model.EventID ?? "");
         if (ev == null) return NotFound();
 
-        ViewBag.EventID = ev.eventID;
-        ViewBag.EventName = ev.eventName;
+        model.EventName = ev.eventName;
 
-        var result = events.FindOrCreateGuest(fullName, email);
+        if (!ModelState.IsValid) return View(model);
+
+        var result = events.FindOrCreateGuest(model.FullName, model.Email);
         if (!result.Succeeded)
         {
-            ViewBag.Error = result.Message;
-            return View();
+            ModelState.AddModelError(string.Empty, result.Message);
+            return View(model);
         }
 
         var guest = result.Guest!;
         await LoginHelper.SignInUser(HttpContext, guest.userID, guest.fullName, "Guest");
 
-        return JoinAndRedirect(id, guest.userID, JoinType.Participant, isGuest: true);
+        return JoinAndRedirect(ev.eventID, guest.userID, JoinType.Participant, isGuest: true);
     }
 
     // success goes back to the list, a problem goes back to the event page

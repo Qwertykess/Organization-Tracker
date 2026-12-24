@@ -1,3 +1,4 @@
+@model RegisterViewModel
 @{
     ViewData["Title"] = "Register";
 }
@@ -6,15 +7,28 @@
         <div class="card auth-card">
             <div class="card-body">
                 <h3 class="mb-3">Create a member account</h3>
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert alert-danger">@ViewBag.Error</div>
-                }
                 <form asp-action="Register" method="post">
-                    <div class="mb-3"><label class="form-label">Full name</label><input name="fullName" class="form-control" required /></div>
-                    <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" placeholder="you@email.com" required /></div>
-                    <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" minlength="8" required /></div>
-                    <div class="mb-3"><label class="form-label">Confirm password</label><input name="confirmPassword" type="password" class="form-control" minlength="8" required /></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="you@email.com" />
+                        <span asp-validation-for="Email"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" />
+                        <span asp-validation-for="Password"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ConfirmPassword" class="form-label"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" />
+                        <span asp-validation-for="ConfirmPassword"></span>
+                    </div>
                     <p class="small text-muted">We'll email you a one-time password (OTP) to verify your email.</p>
                     <button class="btn btn-brand w-100">Send OTP</button>
                 </form>
@@ -23,3 +37,6 @@
         </div>
     </div>
 </div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

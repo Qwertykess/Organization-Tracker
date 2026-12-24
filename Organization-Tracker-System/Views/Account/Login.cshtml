@@ -1,3 +1,4 @@
+@model LoginViewModel
 @{
     ViewData["Title"] = "Login";
 }
@@ -7,13 +8,18 @@
             <div class="card-body">
                 <h3 class="mb-1">Welcome back</h3>
                 <p class="text-muted mb-4">Log in to see events and your history.</p>
-                @if (ViewBag.Error != null)
-                {
-                    <div class="alert alert-danger">@ViewBag.Error</div>
-                }
                 <form asp-action="Login" method="post">
-                    <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control" placeholder="you@email.com" required /></div>
-                    <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control" required /></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="you@email.com" />
+                        <span asp-validation-for="Email"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" />
+                        <span asp-validation-for="Password"></span>
+                    </div>
                     <button class="btn btn-primary w-100">Login</button>
                 </form>
                 <hr />
@@ -23,3 +29,6 @@
         </div>
     </div>
 </div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

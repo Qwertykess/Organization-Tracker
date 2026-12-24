@@ -621,3 +621,20 @@ body.app-page {
 .app-page .auth-card strong {
     color: var(--ink);
 }
+
+/* form validation (asp-validation-for / asp-validation-summary) */
+.validation-summary-errors ul {
+    margin: 0;
+    padding-left: 1.1rem;
+}
+
+.field-validation-error {
+    display: block;
+    margin-top: .25rem;
+    font-size: .875rem;
+    color: #dc3545;
+}
+
+.input-validation-error {
+    border-color: #dc3545 !important;
+}
